@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Windows Applications</title>
+<style>
+:root {color-scheme: light dark; font-family: system-ui,sans-serif; line-height:1.6}
+body {max-width:46rem;margin:3rem auto;padding:0 1.5rem} h1 {line-height:1.2}
+a {color:light-dark(#0757a6,#8ec5ff)} .button {display:inline-block;background:#0757a6;
+color:white;padding:.7rem 1rem;border-radius:.45rem;text-decoration:none;margin:.3rem .5rem .3rem 0}
+li {margin:.5rem 0} .note {border-inline-start:3px solid #639ee0;padding-inline-start:1rem}
+</style>
+<h1>Windows Applications</h1>
+<p>Bottles uses Wine to run many Windows applications on Linux. It is optional and is downloaded only when you choose to install it.</p>
+<ol>
+<li>Open the official Bottles page below and follow its stable Flatpak installation option.</li>
+<li>Use the Flathub package page to download Bottles for your software center. Open the downloaded Flatpak reference in Discover, review the source, permissions and download size, then choose whether to install.</li>
+<li>Open <strong>Windows Applications</strong> from the application menu again. It will open Bottles once installed.</li>
+<li>In Bottles, create an application bottle, then use its installer or Run executable action. Separate bottles help keep application settings organized.</li>
+</ol>
+<p><a class="button" href="https://usebottles.com/">Official Bottles installation</a>
+<a class="button" href="https://flathub.org/apps/com.usebottles.bottles">Bottles on Flathub</a></p>
+<p class="note">An internet connection is needed for initial setup. Bottles may download Wine runners and components on first use. No Windows runtime or Windows app is preloaded by this menu entry. Compatibility depends on the exact application and version; current desktop Microsoft Office support has not been established for this distribution.</p>
+<p>Use trusted installers and a regular user account. Wine is not a security boundary for untrusted software. Native Linux applications remain available, with LibreOffice for offline documents and Microsoft Office web apps when suitable.</p>
+<p>If installation is unavailable, check connectivity and the Flatpak backend in Discover. This guide does not change software sources or install anything automatically.</p>
+</html>

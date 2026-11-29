@@ -1,5 +1,9 @@
 # Windows12 engineering instructions
 
+## Current managed session
+
+Follow the [managed-session runbook](RUNBOOK.md#managed-session-without-kvm-or-network-sockets) when this session has no KVM or socket access. Keep one low-priority VM active, measure RAM and SSD headroom before each launch, and keep the project under 60 GB total allocation. Reconcile actual artifacts and GitHub main before relying on older checkpoints.
+
 ## Current status — development resumed
 
 Use the [restart checkpoint](HANDOFF.md#restart-checkpoint--2026-11-20) and [rebuild runbook](RUNBOOK.md#rebuild-after-local-removal). The historical removal below explains why the prior VM and tools are absent. Keep one VM active at a time, retain inputs with a build or reconstruction purpose, and reclaim disposable outputs once their evidence is saved and no remaining gate depends on them. Push reviewed Windows12 checkpoints to main.

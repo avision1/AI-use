@@ -1,5 +1,11 @@
 # Decisions
 
+## November 29 — Offline validation and builder transfer integrity
+
+Use a read-only NoCloud seed and a dedicated serial channel for preflight when the managed session cannot open sockets. Keep the online proxy check available for builds that need it. Require the package size and digest to match the guest report before publishing the offline package. Track contained source validation separately from testing a specific ISO and installed disk.
+
+Read repository metadata from the signature verifier's authenticated plaintext and validate the signed index size and SHA-256. Authenticate each builder export with a per-run credential, protect the seed route and guest serial log, and publish only complete bounded transfers. Verify the frozen source digest inside the build guest. Treat the authenticated transfer as pending until exercised by an online build.
+
 ## Current status — complete local removal requested
 
 The user requested removal of the entire local Windows12 working directory, VM disks, ISO, tools, caches and temporary files, while retaining the global continue skill. This supersedes every older instruction below about retained local disks or resuming `clockfix-001`. Source is preserved on GitHub main; the preview ISO, 614 selected evidence/input files, frozen source snapshots and unapplied drafts are archived in the GitHub draft release `windows12-local-archive-20261106`. See `docs/LOCAL_REMOVAL.md`. After verified upload and cleanup, no local VM continuation is available; rebuild in a new contained environment. Shared parent Git metadata is retained to preserve unrelated repository history.

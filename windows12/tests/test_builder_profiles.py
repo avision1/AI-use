@@ -164,6 +164,46 @@ class BuilderProfileTests(unittest.TestCase):
         self.assertFalse(selected['output'].exists())
         self.assertFalse(self.legacy['descriptor'].exists())
 
+    def test_export_preserves_previous_result_until_complete(self):
+        module = runpy.run_path(str(PROJECT / 'scripts/build-vm.py'), run_name='builder_export_test')
+        export = module['save_export']
+        target = self.legacy['output'] / 'build.exit'
+        previous_partial = self.legacy['output'] / 'build.exit.part'
+        previous_partial.write_bytes(b'previous partial')
+        with patch.dict(export.__globals__, ROOT=self.root):
+            with self.assertRaises(EOFError):
+                export(target, io.BytesIO(b'9'), 2)
+            self.assertEqual(target.read_bytes(), b'0\n')
+            self.assertEqual(list(target.parent.glob('.export-*')), [])
+            export(target, io.BytesIO(b'9\n'), 2)
+            self.assertEqual(target.read_bytes(), b'9\n')
+            self.assertEqual(previous_partial.read_bytes(), b'previous partial')
+
+    def test_export_requires_single_link_and_authenticates_frozen_uploader(self):
+        module = runpy.run_path(str(PROJECT / 'scripts/build-vm.py'), run_name='builder_export_auth_test')
+        export = module['save_export']
+        target = self.legacy['output'] / 'build.exit'
+        protected = self.root / 'protected'
+        os.link(target, protected)
+        with patch.dict(export.__globals__, ROOT=self.root), self.assertRaises(SystemExit):
+            export(target, io.BytesIO(b'9\n'), 2)
+        self.assertEqual(protected.read_bytes(), b'0\n')
+        frozen = (PROJECT / 'build/guest-build.sh').read_text()
+        secure = module['secure_guest_export'](frozen)
+        self.assertIn("connection.putheader('Authorization','Bearer '+", secure)
+        self.assertIn("WINDOWS12_BUILD_EXPORT_TOKEN", secure)
+        self.assertEqual(frozen, (PROJECT / 'build/guest-build.sh').read_text())
+        with self.assertRaises(SystemExit):
+            module['secure_guest_export'](frozen + frozen)
+
+    def test_private_seed_serial_has_a_complete_type_one_smbios_record(self):
+        module = runpy.run_path(str(PROJECT / 'scripts/build-vm.py'), run_name='builder_seed_test')
+        value = 'ds=nocloud-net;s=http://10.0.2.2:8765/seed/'
+        record = module['seed_smbios'](value)
+        self.assertEqual(record[:4], bytes((1, 27, 0, 1)))
+        self.assertEqual(record[record[1]:].split(b'\0')[record[7] - 1], value.encode())
+        self.assertTrue(record.endswith(b'\0\0'))
+
     def test_cleanup_selects_only_new_candidate_and_protects_disk_inode(self):
         selected = self.candidate('cleanup-001')
         self.publish(selected)

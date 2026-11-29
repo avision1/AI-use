@@ -401,32 +401,34 @@ class InstalledDesktopTests(unittest.TestCase):
             run_process.assert_not_called()
         self.assertFalse(self.output.exists())
 
-    def test_secure_uefi_requires_kvm_preserves_bios_only_di_and_protects_pflash(self):
+    def test_secure_uefi_preserves_bios_only_di(self):
         run = self.module['run']
         self.args.firmware_profile = 'uefi-secure'
-        self.args.iso, self.args.installed_result = self.iso, None
-        with self.assertRaisesRegex(ValueError, 'Secure Boot requires explicitly selected KVM'):
-            run(self.args)
-        self.args.accelerator, self.args.installed_result = 'kvm', self.result_path
+        self.args.iso, self.args.installed_result = self.iso, self.result_path
         with patch.dict(run.__globals__, {'installed_source': Mock()}) as globals_:
             with self.assertRaisesRegex(ValueError, 'installed proof is BIOS-specific'):
                 run(self.args)
             globals_['installed_source'].assert_not_called()
         self.assertFalse(self.output.exists())
-        self.args.installed_result = None
+
+    def test_secure_uefi_protects_pflash_with_tcg_and_kvm(self):
+        self.args.firmware_profile = 'uefi-secure'
         disk = self.output / 'disposable-install.qcow2'
-        command = self.module['desktop_command'](
-            self.args, self.iso, 'qemu', self.root / 'bios.bin', 'data', self.output, disk)
-        self.assertIn('q35,accel=kvm,smm=on,pflash0=uefi-code,pflash1=uefi-vars', command)
-        self.assertEqual(command[command.index('-global') + 1], 'driver=cfi.pflash01,property=secure,value=on')
-        nodes = [json.loads(command[index + 1]) for index, arg in enumerate(command) if arg == '-blockdev']
-        self.assertEqual([node['node-name'] for node in nodes],
-                         ['uefi-code-file', 'uefi-code', 'uefi-vars-file', 'uefi-vars', 'iso-file', 'live-iso',
-                          'disk-file', 'install-disk'])
-        self.assertTrue(nodes[0]['read-only'] and nodes[4]['read-only'])
-        self.assertTrue(nodes[0]['filename'].endswith('OVMF_CODE_4M.secboot.fd'))
-        self.assertEqual(nodes[2]['filename'], str(self.output / 'uefi-vars.fd'))
-        self.assertEqual(nodes[6]['filename'], str(disk))
+        for accelerator in ('tcg', 'kvm'):
+            with self.subTest(accelerator=accelerator):
+                self.args.accelerator = accelerator
+                command = self.module['desktop_command'](
+                    self.args, self.iso, 'qemu', self.root / 'bios.bin', 'data', self.output, disk)
+                self.assertIn(f'q35,accel={accelerator},smm=on,pflash0=uefi-code,pflash1=uefi-vars', command)
+                self.assertEqual(command[command.index('-global') + 1], 'driver=cfi.pflash01,property=secure,value=on')
+                nodes = [json.loads(command[index + 1]) for index, arg in enumerate(command) if arg == '-blockdev']
+                self.assertEqual([node['node-name'] for node in nodes],
+                                 ['uefi-code-file', 'uefi-code', 'uefi-vars-file', 'uefi-vars', 'iso-file', 'live-iso',
+                                  'disk-file', 'install-disk'])
+                self.assertTrue(nodes[0]['read-only'] and nodes[4]['read-only'])
+                self.assertTrue(nodes[0]['filename'].endswith('OVMF_CODE_4M.secboot.fd'))
+                self.assertEqual(nodes[2]['filename'], str(self.output / 'uefi-vars.fd'))
+                self.assertEqual(nodes[6]['filename'], str(disk))
 
     def test_secure_uefi_authenticates_enrolled_template_and_archive_alias(self):
         required = ['requires-smm', 'secure-boot', 'enrolled-keys']
@@ -493,6 +495,9 @@ class InstalledDesktopTests(unittest.TestCase):
     def test_manual_secure_uefi_copies_final_nvram_without_changing_originals(self):
         self.assert_manual_uefi_copies_final_nvram('uefi-secure', 'kvm')
 
+    def test_manual_secure_uefi_tcg_copies_final_nvram_without_changing_originals(self):
+        self.assert_manual_uefi_copies_final_nvram('uefi-secure', 'tcg')
+
     def assert_manual_uefi_copies_final_nvram(self, profile, accelerator):
         secure = profile == 'uefi-secure'
         features = ['requires-smm', 'secure-boot', 'enrolled-keys'] if secure else None
@@ -530,7 +535,7 @@ class InstalledDesktopTests(unittest.TestCase):
             self.assertTrue(nodes[4]['read-only'])
             self.assertEqual(nodes[-1]['backing'], 'baseline')
             if secure:
-                self.assertIn('q35,accel=kvm,smm=on,pflash0=uefi-code,pflash1=uefi-vars', command)
+                self.assertIn(f'q35,accel={accelerator},smm=on,pflash0=uefi-code,pflash1=uefi-vars', command)
                 self.assertIn('driver=cfi.pflash01,property=secure,value=on', command)
             variables.write_bytes(b'X' * len(final))
             with self.assertRaisesRegex(ValueError, 'variable store changed'):

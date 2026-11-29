@@ -4,7 +4,7 @@ Writable guest storage: project-contained .work/builder/build.qcow2;
 exports remain inside project artifacts/ (separate inspection runs).
 """
 from pathlib import Path
-import atexit, argparse, hashlib, http.server, json, os, shlex, shutil, subprocess, tarfile, threading, urllib.parse, time, socket, re, fcntl, select, stat, errno, secrets, runpy
+import atexit, argparse, hashlib, http.server, json, os, shlex, shutil, subprocess, tarfile, tempfile, threading, urllib.parse, time, socket, re, fcntl, select, stat, errno, secrets, runpy
 ROOT=Path(__file__).resolve().parents[1]
 HOST_WRAPPER_SHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 def bounded(path):
@@ -12,13 +12,97 @@ def bounded(path):
  return path
 def output_file(path):
  bounded(path)
- if path.is_symlink():raise SystemExit('Output symlink refused: '+str(path))
+ try:info=path.lstat()
+ except FileNotFoundError:return path
+ if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+  raise SystemExit('Output must be a single-link regular file: '+str(path))
  return path
 BASE_WORK=bounded(ROOT/'.work/builder')
 WORK=BASE_WORK
 TOOLS=BASE_WORK/'tools'
 OUT=bounded(ROOT/'artifacts/vm-build')
 RUNS=runpy.run_path(str(ROOT/'scripts/build-run-state.py'),run_name='builder_run_state')
+MIB=1024**2
+MAX_SOURCE_SIZE=32*MIB
+EXPORT_ADDRESS=('127.0.0.1',8765)
+EXPORT_LIMITS={
+ 'build.exit':64, 'guest-build.log':64*MIB, 'desktop-SHA256SUMS':4096,
+ 'windows12-amd64-preview.iso':12*1024*MIB, 'windows12-amd64-preview.packages':16*MIB,
+ 'SHA256SUMS':4096, 'builder-inspection.json':MIB//4, 'builder-recovery.json':MIB//4,
+ 'package-download-plan.json':2*MIB, 'package-catalog-audit.json':2*MIB,
+ 'package-catalog-refresh.json':16*MIB, 'package-cache-import.json':32*MIB,
+ 'package-stage-result.json':2*MIB, 'package-stage.packages':2*MIB,
+}
+
+def save_export(target, source, length):
+ # Never truncate a predictable partial file or expose an incomplete export.
+ output_file(target)
+ deadline=time.monotonic()+3600
+ with tempfile.TemporaryDirectory(dir=target.parent,prefix='.export-') as directory:
+  partial=Path(directory)/target.name
+  remaining=length
+  with partial.open('xb') as destination:
+   while remaining:
+    if time.monotonic()>deadline:raise TimeoutError('Export deadline exceeded')
+    block=source.read1(min(MIB,remaining))
+    if not block:raise EOFError('Truncated export')
+    destination.write(block)
+    remaining-=len(block)
+  output_file(target)
+  partial.replace(target)
+
+def private_serial_log(path):
+ # Cloud-init can log its DMI seed URL even when the HTTP logs redact it.
+ target=output_file(path)
+ descriptor=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
+ stream=os.fdopen(descriptor,'ab')
+ try:
+  info=os.fstat(stream.fileno())
+  if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+   raise ValueError('Serial log must be a single-link regular file')
+  os.fchmod(stream.fileno(),0o600)
+  return stream
+ except BaseException:
+  stream.close()
+  raise
+
+def seed_smbios(serial):
+ # Type 1 System Information, with manufacturer, product and serial strings.
+ # Store this in an anonymous file descriptor so the seed URL's credential
+ # is not exposed through the QEMU command line or the build provenance.
+ fields=bytes((1,27,0,1,1,2,0,3))+bytes(16)+bytes((6,0,0))
+ return fields+b'QEMU\x00Standard PC (i440FX + PIIX, 1996)\x00'+serial.encode('ascii')+b'\x00\x00'
+
+def secure_guest_export(guest):
+ # Legacy recovery reuses a frozen guest script. Add the header in memory
+ # only after finding its exact uploader once, preserving that archive.
+ request=" connection.putrequest('PUT','/output/'+path.name)\n"
+ if guest.count(request)!=1:raise SystemExit('Frozen guest uploader requires review')
+ header=" connection.putheader('Authorization','Bearer '+__import__('os').environ['WINDOWS12_BUILD_EXPORT_TOKEN'])\n"
+ return guest.replace(request,request+header)
+
+class BuilderHTTPServer(http.server.ThreadingHTTPServer):
+ def __init__(self,address,handler):
+  self.slots=threading.BoundedSemaphore(8)
+  super().__init__(address,handler)
+
+ def get_request(self):
+  connection,address=super().get_request()
+  connection.settimeout(30)
+  return connection,address
+
+ def process_request(self,request,address):
+  if not self.slots.acquire(blocking=False):
+   self.shutdown_request(request)
+   return
+  try:super().process_request(request,address)
+  except BaseException:
+   self.slots.release()
+   raise
+
+ def process_request_thread(self,request,address):
+  try:super().process_request_thread(request,address)
+  finally:self.slots.release()
 
 def main():
  global OUT,WORK
@@ -108,10 +192,20 @@ def main():
    if writer is not None:os.close(writer)
    guard_file.close()
 
+ if not (args.prepare or args.probe):
+  # Fail before occupying a fresh run name or creating a guest disk when
+  # the execution environment forbids the required loopback transport.
+  try:
+   with socket.socket() as listener:
+    listener.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    listener.bind(EXPORT_ADDRESS)
+  except OSError as error:
+   raise SystemExit(f'Build requires a local seed/export listener on {EXPORT_ADDRESS}: {error}') from error
+
  if args.fresh_run is not None:
   # Recheck under the fixed shared lock; never create a candidate beside a live VM.
   RUNS['require_new'](ROOT,args.fresh_run)
-  WORK.mkdir(parents=True);OUT.mkdir(parents=True)
+  WORK.mkdir(parents=True,mode=0o700);OUT.mkdir(parents=True,mode=0o700)
   for name in ['home','tmp','cache','config','data','state']:(WORK/name).mkdir()
 
  # Reject impossible recovery before tool checks, downloads or provenance writes.
@@ -142,14 +236,14 @@ def main():
 
  env=os.environ.copy()
  env.update(HOME=str(WORK/'home'),TMPDIR=str(WORK/'tmp'),XDG_CACHE_HOME=str(WORK/'cache'),XDG_CONFIG_HOME=str(WORK/'config'),XDG_DATA_HOME=str(WORK/'data'),XDG_STATE_HOME=str(WORK/'state'),PYTHONDONTWRITEBYTECODE='1')
- lib=TOOLS/'usr/lib/x86_64-linux-gnu'
- env['LD_LIBRARY_PATH']=str(lib)+':'+str(TOOLS/'lib/x86_64-linux-gnu')
- env['QEMU_MODULE_DIR']=str(lib/'qemu')
+ lib=bounded(TOOLS/'usr/lib/x86_64-linux-gnu')
+ env['LD_LIBRARY_PATH']=str(lib)+':'+str(bounded(TOOLS/'lib/x86_64-linux-gnu'))
+ env['QEMU_MODULE_DIR']=str(bounded(lib/'qemu'))
  def run(cmd,**kw):return subprocess.run(cmd,env=env,check=True,**kw)
- qemu=TOOLS/'usr/bin/qemu-system-x86_64';qimg=TOOLS/'usr/bin/qemu-img'
+ qemu=bounded(TOOLS/'usr/bin/qemu-system-x86_64');qimg=bounded(TOOLS/'usr/bin/qemu-img')
  if not qemu.exists():raise SystemExit('Run python3 scripts/build-tools.py first. No global installation is attempted.')
- firmware=TOOLS/'usr/share/seabios/bios-256k.bin'
- common=[str(qemu),'-machine','pc,accel='+args.accelerator+',smm=off','-cpu',args.cpu_profile,'-smp',str(args.vcpus),'-m','4096','-bios',str(firmware),'-L',str(TOOLS/'usr/share/qemu'),'-no-user-config','-nodefaults','-display','none','-monitor','none','-no-reboot']
+ firmware=bounded(TOOLS/'usr/share/seabios/bios-256k.bin')
+ common=[str(qemu),'-machine','pc,accel='+args.accelerator+',smm=off','-cpu',args.cpu_profile,'-smp',str(args.vcpus),'-m','4096','-bios',str(firmware),'-L',str(bounded(TOOLS/'usr/share/qemu')),'-no-user-config','-nodefaults','-display','none','-monitor','none','-no-reboot']
  if args.probe:
   try:run(common+['-serial','stdio','-net','none'],timeout=10)
   except subprocess.TimeoutExpired:print('QEMU TCG process remained running for 10s; no guest OS verified.')
@@ -163,11 +257,12 @@ def main():
  legacy=BASE_WORK/lock.get('legacy_cache_name',name)
  cloud=legacy if legacy.is_file() else BASE_WORK/name
  def download(url,path):
-  if path.is_symlink() or not path.resolve().is_relative_to(ROOT):raise SystemExit('Download path escapes project')
-  partial=Path(str(path)+'.part')
-  if partial.is_symlink():raise SystemExit('Download temporary path is a symlink')
+  output_file(path)
   if not path.exists():
-   run(['curl','--fail','--location','--retry','2','--output',str(partial),url]);partial.rename(path)
+   with tempfile.TemporaryDirectory(dir=path.parent,prefix='.download-') as directory:
+    partial=Path(directory)/path.name
+    run(['curl','-q','--fail','--location','--proto','=https','--proto-redir','=https','--retry','2','--connect-timeout','20','--max-time','600','--output',str(partial),url])
+    partial.replace(path)
  download(lock['manifest_url'],sums)
  if hashlib.sha256(sums.read_bytes()).hexdigest()!=lock['manifest_sha256']:raise SystemExit('Pinned manifest SHA256 mismatch')
  manifest_digest=next((line.split()[0] for line in sums.read_text().splitlines() if line.split()[-1]==name),None)
@@ -194,16 +289,25 @@ def main():
  # Resume uses the immutable archive already verified above. Validate fresh
  # source before creating a disk, so rejected source cannot strand a new VM.
  if not args.resume:
-  pending=output_file(WORK/'checks.pending.tar')
-  with tarfile.open(pending,'w') as tf:
-   for name in ['image','tests','scripts','build']:
-    for p in sorted((ROOT/name).rglob('*')):
-     if p.is_symlink():raise SystemExit('Source symlink requires review: '+str(p))
-     if p.is_file():tf.add(p,arcname=p.relative_to(ROOT),recursive=False)
-  source_hash=hashlib.sha256(pending.read_bytes()).hexdigest()
-  pending.replace(checks);source_lock.write_text(source_hash+'\n')
+  with tempfile.TemporaryDirectory(dir=WORK,prefix='.source-') as directory:
+   archive=Path(directory)/checks.name
+   with tarfile.open(archive,'x') as tf:
+    for name in ['image','tests','scripts','build']:
+     subtree=bounded(ROOT/name)
+     if subtree.is_symlink():raise SystemExit('Source symlink requires review: '+str(subtree))
+     for p in sorted(subtree.rglob('*')):
+      if p.is_symlink():raise SystemExit('Source symlink requires review: '+str(p))
+      if p.is_file():
+       output_file(p)
+       if tf.offset+p.stat().st_size>MAX_SOURCE_SIZE:raise SystemExit('Source archive exceeds size bound')
+       tf.add(p,arcname=p.relative_to(ROOT),recursive=False)
+   if archive.stat().st_size>MAX_SOURCE_SIZE:raise SystemExit('Source archive exceeds size bound')
+   source_hash=hashlib.sha256(archive.read_bytes()).hexdigest()
+   archive.replace(checks)
+  source_lock.write_text(source_hash+'\n')
   run([str(qimg),'create','-f','qcow2','-F','qcow2','-b',str(cloud),str(disk),'24G'])
  with tarfile.open(checks) as tf:guest=tf.extractfile('build/guest-build.sh').read().decode()
+ guest=secure_guest_export(guest)
  package_inputs=None;package_stage_nonce=None;stage_inputs_hash=None
  catalog_refresh_hash=None;catalog_refresh_nonce=None
  planning_hash=None;planning_nonce=None
@@ -292,32 +396,42 @@ def main():
   cert=Path(cert_source).read_text()
   output_file(WORK/'build-proxy.crt').write_text(cert)
   user_data+='  - path: /usr/local/share/ca-certificates/windows12-build-proxy.crt\n    permissions: "0644"\n    content: |\n'+''.join('      '+line+'\n' for line in cert.splitlines())
- runner=['bash','/root/build.sh']
- if proxy_guest:runner=['env','http_proxy='+proxy_guest,'https_proxy='+proxy_guest,'HTTP_PROXY='+proxy_guest,'HTTPS_PROXY='+proxy_guest,'no_proxy=10.0.2.2,127.0.0.1,localhost','NO_PROXY=10.0.2.2,127.0.0.1,localhost']+runner
- user_data+='runcmd:\n  - [ update-ca-certificates ]\n  - '+json.dumps(runner)+'\n'
- seed={'/seed/meta-data':b'instance-id: windows12-builder-INSTANCE\nlocal-hostname: windows12-builder\n','/seed/user-data':user_data.encode(),'/seed/vendor-data':b'','/seed/network-config':b'version: 2\nethernets:\n  build:\n    match:\n      name: "en*"\n    dhcp4: true\n    dhcp6: false\n'}
+ export_token=secrets.token_hex(32)
+ seed_prefix='/'+secrets.token_urlsafe(16)+'/'
+ expected_authorization='Bearer '+export_token
+ runner=['env','WINDOWS12_BUILD_SOURCE_SHA256='+source_hash,'WINDOWS12_BUILD_EXPORT_TOKEN='+export_token]
+ if proxy_guest:runner+=['http_proxy='+proxy_guest,'https_proxy='+proxy_guest,'HTTP_PROXY='+proxy_guest,'HTTPS_PROXY='+proxy_guest,'no_proxy=10.0.2.2,127.0.0.1,localhost','NO_PROXY=10.0.2.2,127.0.0.1,localhost']
+ user_data+='runcmd:\n  - [ update-ca-certificates ]\n  - '+json.dumps(runner+['bash','/root/build.sh'])+'\n'
+ seed={
+  seed_prefix+'meta-data':('instance-id: windows12-builder-'+str(time.time_ns())+'\nlocal-hostname: windows12-builder\n').encode(),
+  seed_prefix+'user-data':user_data.encode(), seed_prefix+'vendor-data':b'',
+  seed_prefix+'network-config':b'version: 2\nethernets:\n  build:\n    match:\n      name: "en*"\n    dhcp4: true\n    dhcp6: false\n',
+ }
+ upload_lock=threading.Lock()
+ uploaded_package=None
  class Handler(http.server.BaseHTTPRequestHandler):
   def do_PUT(self):
+   nonlocal uploaded_package
+   headers=self.headers.get_all('Authorization',[])
+   if len(headers)!=1 or not headers[0].isascii() or not secrets.compare_digest(headers[0],expected_authorization):
+    self.send_error(403);return
    name=self.path.removeprefix('/output/')
-   allowed={'build.exit','guest-build.log','desktop-SHA256SUMS','windows12-amd64-preview.iso','windows12-amd64-preview.packages','SHA256SUMS','builder-inspection.json','builder-recovery.json','package-download-plan.json','package-catalog-audit.json','package-catalog-refresh.json','package-cache-import.json','package-stage-result.json','package-stage.packages'}
-   if not self.path.startswith('/output/') or (name not in allowed and not re.fullmatch(r'windows12-desktop_[A-Za-z0-9.+~_-]+_all\.deb',name)):
-    self.send_error(403);return
-   target=OUT/name;partial=OUT/(name+'.part')
-   if target.is_symlink() or partial.is_symlink() or not target.resolve().is_relative_to(ROOT) or not partial.resolve().is_relative_to(ROOT):
-    self.send_error(403);return
-   try:length=int(self.headers['Content-Length'])
-   except (TypeError,ValueError):self.send_error(411);return
-   if ((name in ('package-download-plan.json','package-catalog-audit.json','package-stage-result.json') and length>2*1024**2) or (name=='package-catalog-refresh.json' and length>16*1024**2) or (name=='package-cache-import.json' and length>32*1024**2)):
-    self.send_error(413);return
-   if length<0 or length>12*1024**3 or shutil.disk_usage(OUT).free<length+256*1024**2:
-    self.send_error(413);return
-   remaining=length
-   with partial.open('wb') as destination:
-    while remaining:
-     block=self.rfile.read(min(1024*1024,remaining))
-     if not block:self.send_error(400);return
-     destination.write(block);remaining-=len(block)
-   partial.replace(target)
+   package=bool(re.fullmatch(r'windows12-desktop_[A-Za-z0-9.+~_-]{1,96}_all\.deb',name))
+   limit=64*MIB if package else EXPORT_LIMITS.get(name)
+   if not self.path.startswith('/output/') or limit is None:self.send_error(403);return
+   lengths=self.headers.get_all('Content-Length',[])
+   if len(lengths)!=1 or not re.fullmatch(r'[0-9]{1,12}',lengths[0]) or self.headers.get('Transfer-Encoding') is not None:
+    self.send_error(411);return
+   length=int(lengths[0])
+   if not upload_lock.acquire(blocking=False):self.send_error(409);return
+   try:
+    if package and uploaded_package not in (None,name):self.send_error(403);return
+    if length>limit or shutil.disk_usage(OUT).free<length+256*MIB:self.send_error(413);return
+    save_export(OUT/name,self.rfile,length)
+    if package:uploaded_package=name
+   except SystemExit:self.send_error(403);return
+   except (OSError,EOFError):self.send_error(400);return
+   finally:upload_lock.release()
    self.send_response(201);self.send_header('Content-Length','0');self.end_headers()
   def do_GET(self):
    if self.path=='/checks.tar':
@@ -342,11 +456,16 @@ def main():
     data=seed[self.path];self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
    else:self.send_error(404)
   def log_message(self,format,*arguments):
-   with output_file(OUT/'http-requests.log').open('a') as log:log.write(json.dumps({'time':time.time(),'request':self.requestline,'status':str(arguments[1]) if len(arguments)>1 else ''})+'\n')
- seed['/seed/meta-data']=seed['/seed/meta-data'].replace(b'INSTANCE',str(time.time_ns()).encode())
+   path=getattr(self,'path','')
+   if path in seed:route='/seed/'+path[len(seed_prefix):]
+   elif path in ('/checks.tar','/package-plan.json'):route=path
+   elif path.startswith('/package-cache/'):route='/package-cache/'
+   elif path.startswith('/output/') and (path.removeprefix('/output/') in EXPORT_LIMITS or re.fullmatch(r'/output/windows12-desktop_[A-Za-z0-9.+~_-]{1,96}_all\.deb',path)):route=path
+   else:route='unrecognized'
+   with output_file(OUT/'http-requests.log').open('a') as log:log.write(json.dumps({'time':time.time(),'method':self.command,'route':route,'status':str(arguments[1]) if len(arguments)>1 else ''})+'\n')
  old_status=OUT/'build.exit'
  if old_status.exists():old_status.rename(OUT/f'build.exit.previous-{time.time_ns()}')
- server=http.server.ThreadingHTTPServer(('127.0.0.1',8765),Handler)
+ server=BuilderHTTPServer(EXPORT_ADDRESS,Handler)
  threading.Thread(target=server.serve_forever,daemon=True).start()
  qmp=BASE_WORK/'qmp'
  for extension in ['.in','.out']:
@@ -354,12 +473,18 @@ def main():
   if fifo.is_symlink() or (fifo.exists() and not stat.S_ISFIFO(fifo.stat().st_mode)):raise SystemExit('Unexpected QMP path; reconcile before launch')
   if fifo.exists():fifo.unlink()
   os.mkfifo(fifo,0o600)
- cmd=common+['-qmp','pipe:'+str(qmp),'-serial','stdio','-drive',f'file={disk},if=virtio,format=qcow2','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0,romfile=','-smbios','type=1,serial=ds=nocloud-net;s=http://10.0.2.2:8765/seed/']
- output_file(OUT/'run.json').write_text(json.dumps({'command':cmd,'disk':str(disk),'output':str(OUT),'fresh_run':args.fresh_run,'run_work':str(WORK),'accelerator':args.accelerator,'cpu_profile':args.cpu_profile,'active_run_nonce':active_record['nonce'] if active_record else None,'resume':args.resume,'package_stage_only':bool(args.continue_package_stage),'package_stage_nonce':package_stage_nonce,'package_stage_inputs':package_inputs.provenance if package_inputs is not None else None,'stage_inputs_helper_sha256':stage_inputs_hash,'package_planning':args.plan_package_downloads,'catalog_refresh':args.refresh_package_catalogs,'catalog_refresh_helper_sha256':catalog_refresh_hash,'catalog_refresh_nonce':catalog_refresh_nonce,'planning_helper_sha256':planning_hash,'planning_nonce':planning_nonce,'inspection':args.inspect_resume,'package_stage_inspection':args.package_stage,'inspection_helper_sha256':inspection_hash,'inspection_nonce':inspection_nonce,'continue_after_bootstrap':args.continue_after_bootstrap,'refresh_target_indexes':args.refresh_target_indexes,'recovery_nonce':recovery_nonce,'recovery_helper_sha256':recovery_hashes,'guest_recipe_sha256':guest_recipe_hash,'source_sha256':source_hash,'proxy_guest':proxy_guest,'proxy_transport':proxy_transport.provenance,'proxy_helper_sha256':proxy_helper_hash,'host_wrapper_sha256':HOST_WRAPPER_SHA256},indent=2)+'\n')
  try:
-  with output_file(OUT/'serial.log').open('a') as log:run(cmd,stdout=log,stderr=subprocess.STDOUT)
+  with tempfile.TemporaryFile(dir=WORK) as smbios:
+   smbios.write(seed_smbios('ds=nocloud-net;s=http://10.0.2.2:8765'+seed_prefix))
+   smbios.flush()
+   descriptor=smbios.fileno()
+   cmd=common+['-qmp','pipe:'+str(qmp),'-serial','stdio','-drive',f'file={disk},if=virtio,format=qcow2','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0,romfile=','-smbios','file=/proc/self/fd/'+str(descriptor)]
+   output_file(OUT/'run.json').write_text(json.dumps({'command':cmd,'disk':str(disk),'output':str(OUT),'fresh_run':args.fresh_run,'run_work':str(WORK),'accelerator':args.accelerator,'cpu_profile':args.cpu_profile,'active_run_nonce':active_record['nonce'] if active_record else None,'resume':args.resume,'package_stage_only':bool(args.continue_package_stage),'package_stage_nonce':package_stage_nonce,'package_stage_inputs':package_inputs.provenance if package_inputs is not None else None,'stage_inputs_helper_sha256':stage_inputs_hash,'package_planning':args.plan_package_downloads,'catalog_refresh':args.refresh_package_catalogs,'catalog_refresh_helper_sha256':catalog_refresh_hash,'catalog_refresh_nonce':catalog_refresh_nonce,'planning_helper_sha256':planning_hash,'planning_nonce':planning_nonce,'inspection':args.inspect_resume,'package_stage_inspection':args.package_stage,'inspection_helper_sha256':inspection_hash,'inspection_nonce':inspection_nonce,'continue_after_bootstrap':args.continue_after_bootstrap,'refresh_target_indexes':args.refresh_target_indexes,'recovery_nonce':recovery_nonce,'recovery_helper_sha256':recovery_hashes,'guest_recipe_sha256':guest_recipe_hash,'source_sha256':source_hash,'artifact_authorization':'per-run bearer from private NoCloud seed','proxy_guest':proxy_guest,'proxy_transport':proxy_transport.provenance,'proxy_helper_sha256':proxy_helper_hash,'host_wrapper_sha256':HOST_WRAPPER_SHA256},indent=2)+'\n')
+   with private_serial_log(OUT/'serial.log') as log:
+    run(cmd,stdout=log,stderr=subprocess.STDOUT,pass_fds=(descriptor,))
  finally:
   server.shutdown()
+  server.server_close()
   proxy_transport.close()
   if package_inputs is not None:package_inputs.close()
  status=OUT/'build.exit'

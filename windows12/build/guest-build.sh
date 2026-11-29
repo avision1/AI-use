@@ -39,10 +39,27 @@ EXPORT
 }
 trap 'rc=$?; export_results "$rc" || true; sync; shutdown -h now' EXIT
 mkdir -p /root/windows12-checks
-python3 - <<'PYTEST'
-import urllib.request,tarfile,io
-data=urllib.request.urlopen("http://10.0.2.2:8765/checks.tar").read()
-with tarfile.open(fileobj=io.BytesIO(data)) as archive:archive.extractall("/root/windows12-checks",filter="data")
+python3 - "${WINDOWS12_BUILD_SOURCE_SHA256:?Missing frozen source digest}" <<'PYTEST'
+import hashlib
+import io
+import sys
+import tarfile
+import urllib.request
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        raise ValueError('Build source redirect refused')
+
+
+limit = 32 * 1024 * 1024
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+with opener.open('http://10.0.2.2:8765/checks.tar', timeout=60) as response:
+    data = response.read(limit + 1)
+if not 0 < len(data) <= limit or hashlib.sha256(data).hexdigest() != sys.argv[1]:
+    raise SystemExit('Frozen build source archive size or digest differs')
+with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+    archive.extractall('/root/windows12-checks', filter='data')
 PYTEST
 python3 -B -m unittest discover -s /root/windows12-checks/tests -v
 python3 -B /root/windows12-checks/scripts/package-desktop.py

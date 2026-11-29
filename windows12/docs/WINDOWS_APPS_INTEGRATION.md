@@ -10,11 +10,12 @@ The source now provides one application-menu entry and a small Python standard-l
 - The page explains network and disk costs without inventing a size promise. It distinguishes application-specific Wine compatibility from untested native Office support and retains native Linux/LibreOffice/web alternatives. It identifies Wine as a compatibility layer, not a security boundary.
 - Root execution and command-line installer arguments are refused. No `.exe`/`.msi` MIME handler is registered until real file forwarding and bottle selection are validated.
 
-The setup page is bounded to 64 KiB and replaces a single `windows-apps.html` cache file. Cache ancestry must consist of real directories; the final directory must be owned by the current user and not group/world-writable. Temporary files are exclusive mode0600, accessed through a no-follow directory descriptor and atomically renamed. The launcher does not follow an existing destination symlink. A cache failure falls back to the official HTTPS Bottles site. A browser, Flatpak query or app launch can still fail at runtime; no GUI success is inferred from source checks.
+The launcher opens the package-owned `windows-apps.html` under `/usr/local/share/windows12/`. The static page blocks scripts, network subresources and form submissions through its Content Security Policy. If the page is missing, the launcher opens the official HTTPS Bottles site. Browser handling remains a graphical validation step.
 
 ## Owned files
 
 - `image/usr/local/bin/windows12-windows-apps` (executable)
+- `image/usr/local/share/windows12/windows-apps.html`
 - `image/usr/share/applications/windows12-windows-apps.desktop`
 - This document
 
@@ -24,6 +25,6 @@ The desktop packager already includes overlay files recursively. Parent integrat
 
 Only Python AST parsing and source/desktop-entry inspection were performed for this change. No launcher/module was executed on the host; no network request, package install, Flatpak query, VM or application run was performed. `bottles_command(find=..., run=...)` allows guest tests to mock user/system routing, missing Flatpak, query failures/timeouts and exact argv without launching apps or using the network.
 
-Before presenting this as working integration, validate in the contained graphical target: missing-Bottles local guide; official links and reference file opening in Discover; absent Flatpak remote; user/system install routing; actual first-run downloads and cancellation; regular-user launch; offline warm launch; x86 and x64 fixture workflows; shortcuts after reboot; removal; browser/cache failures. Record actual additional download/storage cost. Existing `WINDOWS_APP_RUNTIME_PLAN.md` and `COMPAT_FIXTURES.md` provide the per-app acceptance matrix. A passed launcher route is not a passed Wine application.
+Before presenting this as working integration, validate the local guide when Bottles is absent, its official links, opening reference files in Discover, missing Flatpak remotes, user/system install routing, first-run downloads and cancellation, regular-user launch, offline warm launch, x86 and x64 fixture workflows, shortcuts after reboot, removal and browser failures. Record actual additional download and storage cost. `WINDOWS_APP_RUNTIME_PLAN.md` and `COMPAT_FIXTURES.md` provide the per-app acceptance matrix.
 
 Contained verification: the integrated31-test guest suite passed, including mocked scope selection, missing/failed Flatpak queries and root refusal. No real Flatpak/Bottles/application/GUI execution occurred.

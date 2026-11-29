@@ -671,8 +671,6 @@ def diagnostic_profiles(args):
         raise ValueError('Unsupported CPU, video, firmware or accelerator diagnostic profile')
     if args.cpu_profile == 'host' and args.accelerator != 'kvm':
         raise ValueError('The host CPU profile requires explicitly selected KVM acceleration')
-    if args.firmware_profile == 'uefi-secure' and args.accelerator != 'kvm':
-        raise ValueError('Secure Boot requires explicitly selected KVM acceleration')
     return args.cpu_profile, VIDEO_PROFILES[args.video]
 
 
@@ -884,7 +882,7 @@ def main():
     parser.add_argument('--accelerator', choices=ACCELERATORS, default='tcg', help='TCG, or explicitly selected existing KVM access; no host setup or fallback')
     parser.add_argument('--video', choices=tuple(VIDEO_PROFILES), default='standard', help='Standard VGA or 2D virtio-vga; no host GPU access')
     parser.add_argument('--firmware-profile', choices=('bios', *UEFI_PROFILES), default='bios',
-                        help='BIOS, authenticated normal UEFI, or authenticated UEFI Secure Boot with KVM')
+                        help='BIOS, authenticated normal UEFI, or authenticated UEFI Secure Boot with SMM')
     parser.add_argument('--disk-size', help='Optional NEW disposable qcow2, 8G–128G; no existing disk accepted')
     parser.add_argument('--network', choices=('none', 'user'), default='none', help='No networking, or optional user NAT without forwards/shares')
     args = parser.parse_args()

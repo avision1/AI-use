@@ -10,6 +10,12 @@ python3 -B scripts/check-overlay-vm.py --timeout 600
 
 The timeout is configurable from 60 to 1800 seconds. Software emulation is slower than KVM. A timeout is a failed check with retained evidence, not a successful test result.
 
+Use the following command when the execution environment blocks loopback sockets. The cached, authenticated ISO tools must already be available.
+
+```sh
+python3 -B scripts/check-overlay-vm.py --offline --timeout 600
+```
+
 ## Isolation and preservation
 
 The runner holds the existing `.work/builder/runner.lock` for its complete lifetime and refuses an existing legacy QMP listener without sending a command or replacing FIFOs. It does not use, mutate or resume `.work/builder/build.qcow2`, the frozen `checks.tar`, source lock or previous exit markers. The cached cloud base is SHA512 checked against the pinned image lock and checksum manifest before a new writable child disk is created. Base identity is checked again after a successful run. This retains the existing cloud-image assurance limit: HTTPS/checksum pinning, without a detached signature.
@@ -20,9 +26,15 @@ The source snapshot covers current `image/`, `tests/`, `scripts/` and `build/`, 
 
 ## Local seed and guest checks
 
+Offline mode attaches the source and cloud-init data on a read-only NoCloud seed ISO and starts QEMU with no guest NIC. A separate serial port exports the bounded results and the newly built desktop package. The host checks the recorded package size and SHA-256 before publishing the package and `desktop-SHA256SUMS` alongside the test result.
+
+### Loopback transport
+
 An ephemeral loopback HTTP server exposes only fixed cloud-init seed paths and `/source.tar`. Guest uploads are restricted to `checks.log` (4 MiB) and `result.json` (16 KiB), exclusively created once under the new output directory. Requests have bounded lengths and upload timeouts. There is no arbitrary upload path or package download route.
 
 The supplied guest network configuration uses an on-link static address with no default route or nameserver. Before reading source or running tests, the guest also removes any IPv4/IPv6 default route and verifies both are absent. Initial cloud-init seed discovery may use cloud networking before that point; this is not a certification of hypervisor-level network isolation. All requested guest traffic is to the local seed/source/result server, and the helper contains no package-download commands. This path does not retry or bypass the blocked Debian package origin.
+
+### Checks in both modes
 
 Inside the fresh VM, the helper verifies the source archive digest, extracts it using the safe data filter, runs the overlay unittest suite, builds the desktop package twice and compares bytes, then uses native guest `dpkg-deb --info` and `--contents`. No package is installed. Each child command has a 180-second timeout; unit and package command output is retained in the bounded guest check log. QEMU has the overall host timeout, and only that owned QEMU process is terminated/reaped on timeout or interruption.
 

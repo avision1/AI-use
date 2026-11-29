@@ -23,7 +23,7 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 | Network | One VirtIO Ethernet adapter in NAT mode for browsing and updates. You can leave it disconnected during installation. |
 | Boot media | Attach the verified ISO as a virtual optical drive. |
 
-Choose one of the tested firmware profiles and keep it for subsequent boots:
+For an installed VM, choose Legacy BIOS or UEFI and keep that profile for subsequent boots. Use the Secure Boot profile for live evaluation.
 
 | Firmware | QEMU configuration | Evidence for `clockfix-003` |
 | --- | --- | --- |

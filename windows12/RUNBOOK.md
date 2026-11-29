@@ -1,5 +1,17 @@
 # Runbook
 
+## Managed session without KVM or network sockets
+
+Inspect `/dev/kvm`, `taskset -pc $$`, `free -h`, `du -sx -B1 .` and `df -B1 .` before scheduling a guest. On the 12-logical-CPU, 15 GiB session on November 29, the project used CPUs 10–11 at niceness 19 and idle I/O priority. The overlay guest uses 2 GiB of RAM. A desktop guest uses 4 GiB. Check free RAM and storage between guests, keep at most one guest running, and keep total project allocation below 60 GB.
+
+From the contained environment, run the offline preflight with cached authenticated tools and a pinned cloud image:
+
+```bash
+nice -n 19 ionice -c 3 taskset -c 10-11 python3 -B scripts/check-overlay-vm.py --offline
+```
+
+This mode exports a checksum-matched desktop package and needs no network sockets. The pinned cloud guest can spend two minutes waiting for its network-online service before cloud-init runs the checks. The full ISO builder needs a loopback listener on port 8765 and a working path to Debian package repositories. When those are available, continue with the [preview5 gates](#resume-preview5-after-the-six-minute-checkpoint). Select `--accelerator tcg --cpu-profile max` and omit `--vcpus 4` on a host without KVM. Use the same accelerator and CPU model for each paired live and installed Secure Boot session.
+
 ## Resume preview5 after the six-minute checkpoint
 
 No preview5 full build has started. The retained reference is `artifacts/vm-build-clockfix-003/windows12-amd64-preview.iso`, SHA256 `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54`. Start with [the current handoff](HANDOFF.md#daily-drive-validation--2026-11-20) for the 106 passing source checks, retained evidence and stopped job state. Reconcile the runner lock and QMP before starting a VM. The 60 GB limit applies to total local project allocation. Check `du -sx -B1 .` and `df -B1 .` before the build and each further allocation. Keep one VM active and leave SSD headroom.

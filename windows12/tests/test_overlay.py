@@ -164,13 +164,36 @@ class WindowsAppsTests(unittest.TestCase):
         run = Mock(side_effect=[OSError("query failed"), Mock(returncode=0)])
         self.assertEqual(self.command(find=lambda _: "/bin/flatpak", run=run)[2], "--system")
 
-    def test_root_does_not_query_or_write_setup(self):
+    def test_root_does_not_query_flatpak_or_open_setup(self):
         main = self.module["main"]
-        query, setup = Mock(), Mock()
-        with patch.object(sys, "argv", ["windows12-windows-apps"]), patch("os.geteuid", return_value=0), patch.dict(main.__globals__, {"bottles_command": query, "setup_page": setup}), contextlib.redirect_stderr(io.StringIO()):
+        query, setup = Mock(), Mock(spec=Path)
+        with (
+            patch.object(sys, "argv", ["windows12-windows-apps"]),
+            patch("os.geteuid", return_value=0),
+            patch.dict(main.__globals__, {"bottles_command": query, "SETUP_PAGE": setup}),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
             self.assertEqual(main(), 1)
         query.assert_not_called()
-        setup.assert_not_called()
+        setup.is_file.assert_not_called()
+
+    def test_missing_bottles_opens_package_guide_independent_of_cache(self):
+        main = self.module["main"]
+        installed = Path("/usr/local/share/windows12/windows-apps.html")
+        self.assertEqual(main.__globals__["SETUP_PAGE"], installed)
+        page = IMAGE / installed.relative_to("/")
+        self.assertIn("default-src 'none'", page.read_text())
+        with (
+            patch.object(sys, "argv", ["windows12-windows-apps"]),
+            patch("os.geteuid", return_value=1000),
+            patch.dict("os.environ", {"XDG_CACHE_HOME": "/untrusted-cache"}),
+            patch.dict(main.__globals__, {"bottles_command": Mock(return_value=None), "SETUP_PAGE": page}),
+            patch.object(Path, "mkdir", side_effect=AssertionError("unexpected cache write")),
+            patch("shutil.which", return_value="/usr/bin/xdg-open"),
+            patch("os.execv") as execute,
+        ):
+            main()
+        execute.assert_called_once_with("/usr/bin/xdg-open", ["/usr/bin/xdg-open", page.as_uri()])
 
 
 class AssetParser(HTMLParser):

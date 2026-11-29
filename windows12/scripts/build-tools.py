@@ -5,7 +5,7 @@ Supports amd64 Ubuntu 24.04, Noble-based Mint 22.3 and Debian 13 hosts, without 
 from pathlib import Path
 import hashlib, lzma, os, re, subprocess, json, sys, shutil
 from concurrent.futures import ThreadPoolExecutor
-import tarfile, io, argparse, fcntl, errno, stat
+import tarfile, io, argparse, fcntl, errno, stat, tempfile
 ROOT=Path(__file__).resolve().parents[1]
 def bounded(path):
  if not path.resolve().is_relative_to(ROOT):raise SystemExit('Path escapes project: '+str(path))
@@ -16,9 +16,34 @@ ENV=os.environ.copy()
 WRITABLE_ENV={'HOME':WORK/'home','TMPDIR':WORK/'tmp','XDG_CACHE_HOME':WORK/'cache','GNUPGHOME':WORK/'gnupg','XDG_CONFIG_HOME':WORK/'config','XDG_DATA_HOME':WORK/'data','XDG_STATE_HOME':WORK/'state'}
 def run(args,**kw):return subprocess.run(args,check=True,env=ENV,**kw)
 def get(url,path):
- bounded(path);partial=bounded(Path(str(path)+'.part'))
- if path.is_symlink() or partial.is_symlink():raise SystemExit('Download symlink refused')
- if not path.exists():run(['curl','--fail','--location','--retry','2','--max-time','180','--output',str(path)+'.part',url]);Path(str(path)+'.part').rename(path)
+ bounded(path)
+ if path.is_symlink() or (path.exists() and not path.is_file()):raise SystemExit('Download cache must be a regular file')
+ if path.exists():return
+ with tempfile.TemporaryDirectory(dir=path.parent,prefix='.download-') as temporary:
+  partial=Path(temporary)/path.name
+  run(['curl','-q','--fail','--location','--proto','=https','--proto-redir','=https','--retry','2','--max-time','180','--output',str(partial),url])
+  partial.replace(path)
+
+def verified_release(verifier,keyring,release):
+ # The clearsigned envelope can contain bytes outside the signed records.
+ # Consume only the plaintext emitted by a successful verification.
+ if Path(verifier).name=='gpgv':
+  command=[verifier,'--homedir',str(WORK/'gnupg'),'--keyring',str(keyring),'--output','-',str(release)]
+  return run(command,stdout=subprocess.PIPE).stdout.decode('utf-8')
+ with tempfile.TemporaryDirectory(dir=WORK,prefix='.verified-release-') as temporary:
+  cleartext=Path(temporary)/'Release'
+  run([verifier,'--keyring',str(keyring),'--output',str(cleartext),'--cleartext',str(release)])
+  return cleartext.read_text(encoding='utf-8')
+
+def verify_index(index,release,suite):
+ table=re.search(r'^SHA256:\n((?:[ \t][^\n]+\n)+)',release,re.M)
+ matches=re.findall(r'^[ \t]+([0-9a-f]{64})[ \t]+(\d+)[ \t]+main/binary-amd64/Packages\.xz$',table[1],re.M) if table else []
+ if len(matches)==1:
+  digest,size=matches[0]
+  with index.open('rb') as payload:
+   if os.fstat(payload.fileno()).st_size==int(size) and hashlib.file_digest(payload,'sha256').hexdigest()==digest:
+    return
+ raise SystemExit('Signed Packages size/SHA256 mismatch: '+suite)
 def fields(block):
  d={}
  for line in block.splitlines():
@@ -74,19 +99,9 @@ def main():
  packages={}
  for suite,base in repositories:
   rel=WORK/f'{identity[0]}-{suite}-InRelease';get(f'{base}/dists/{suite}/InRelease',rel)
-  if Path(verifier).name=='gpgv':
-   run([verifier,'--homedir',str(WORK/'gnupg'),'--keyring',str(keyring),str(rel)])
-   authenticated=rel.read_text()
-  else:
-   # sqv releases the verified cleartext only after a successful signature check.
-   verified=bounded(WORK/f'{identity[0]}-{suite}-Release.verified')
-   if verified.is_symlink():sys.exit('Verified metadata symlink refused')
-   if verified.exists():verified.unlink()
-   run([verifier,'--keyring',str(keyring),'--output',str(verified),'--cleartext',str(rel)])
-   authenticated=verified.read_text()
+  authenticated=verified_release(verifier,keyring,rel)
   ix=WORK/f'{identity[0]}-{suite}-Packages.xz';get(f'{base}/dists/{suite}/main/binary-amd64/Packages.xz',ix)
-  match=re.search(r'^ ([0-9a-f]{64})\s+\d+ main/binary-amd64/Packages.xz$',authenticated,re.M)
-  if not match or hashlib.sha256(ix.read_bytes()).hexdigest()!=match[1]:sys.exit('Signed Packages SHA256 mismatch: '+suite)
+  verify_index(ix,authenticated,suite)
   for block in lzma.open(ix,'rt').read().split('\n\n'):
    f=fields(block)
    if 'Package' in f: f['base']=base;packages.setdefault(f['Package'],[]).append(f)
