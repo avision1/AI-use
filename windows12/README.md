@@ -6,6 +6,8 @@ The `clockfix-003` preview passes the content audit, BIOS and normal UEFI Calama
 
 To use the preview in a VM, follow the [installation and first-login guide](docs/VM_QUICKSTART.md).
 
+The [resource efficiency notes](docs/RESOURCE_EFFICIENCY.md) track what the image contains, what the next build omits, and how to compare startup and idle resource use.
+
 ## Start or resume engineering
 
 Read [AGENTS.md](AGENTS.md), [HANDOFF.md](HANDOFF.md) and [RUNBOOK.md](RUNBOOK.md). All project writes—including VM disks, caches, downloaded dependencies, temporary files and build logs—must stay within this `windows12/` folder. Only ordinary repository Git metadata is excepted. Never run the target installer or package installation against the host.

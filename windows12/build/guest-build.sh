@@ -81,14 +81,22 @@ apt-get clean
 df -h / /root/windows12-build /project-output
 lb config --cache false --mode debian --distribution trixie --architectures amd64 \
  --binary-images iso-hybrid --archive-areas 'main contrib non-free non-free-firmware' \
+ --apt-source-archives false \
  --debian-installer live --bootappend-live 'boot=live components username=user hostname=windows12' \
  --iso-application 'Windows12 independent Linux preview' \
  --iso-publisher 'AI-use community project' --iso-volume WINDOWS12_PREVIEW \
  --mirror-bootstrap http://deb.debian.org/debian \
  --mirror-chroot http://deb.debian.org/debian \
  --mirror-binary http://deb.debian.org/debian
-mkdir -p config/package-lists config/includes.chroot config/hooks/live config/packages.chroot
+mkdir -p config/apt config/package-lists config/includes.chroot config/hooks/live config/packages.chroot
 cp "$package" config/packages.chroot/
+# Apply only during live-build. The installed system can still install either package.
+# Keep the base CJK fonts and Plasma's printer frontend and shared discovery helpers.
+cat > config/apt/preferences <<'APT_PREFERENCES'
+Package: fonts-noto-cjk-extra system-config-printer
+Pin: version *
+Pin-Priority: -1
+APT_PREFERENCES
 # Debian 13 supplies Calamares' hwclock (RTC write during installation) in util-linux-extra.
 cat > config/package-lists/windows12.list.chroot <<'PKGS'
 linux-image-amd64
@@ -107,6 +115,7 @@ print-manager
 libreoffice-plasma
 fonts-noto-core
 fonts-noto-color-emoji
+fonts-noto-cjk
 sddm
 calamares
 calamares-settings-debian
@@ -118,7 +127,6 @@ network-manager
 plasma-nm
 bluedevil
 cups
-system-config-printer
 smbclient
 kio-extras
 ntfs-3g
@@ -147,6 +155,10 @@ python3 -m py_compile /usr/local/bin/windows12-webapp
 HOOK
 chmod +x config/hooks/live/0990-remove-proxy.hook.chroot
 lb build
+if grep -Eq '^(fonts-noto-cjk-extra|system-config-printer)(:[a-z0-9-]+)?[[:space:]]' live-image-amd64.packages; then
+ echo 'Optional font weights or duplicate printer frontend were included despite build preferences' >&2
+ exit 1
+fi
 mv live-image-amd64.hybrid.iso /project-output/windows12-amd64-preview.iso
 cp live-image-amd64.packages /project-output/windows12-amd64-preview.packages
 cd /project-output
