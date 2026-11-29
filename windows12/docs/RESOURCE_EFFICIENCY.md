@@ -8,7 +8,9 @@ The `clockfix-003` ISO is 3,579,805,696 bytes. Its compressed SquashFS is 2,770,
 
 The next build retains both packages. It excludes only preloaded source package index caches when creating the SquashFS. The cached files occupied 65,014,998 bytes in the retained live filesystem. Binary package indexes, AppStream metadata and source repository configuration stay available. An APT refresh regenerates the source indexes. Measure the new compressed image before attributing ISO savings, and measure both installed guests after the same update sequence to compare steady storage use. [Debian Live SquashFS build](https://github.com/debian-live/live-build/blob/debian/scripts/build/binary_rootfs)
 
-A SquashFS fixture using the recipe's exact patterns omitted plain and compressed source indexes and retained the binary index, AppStream data, signature metadata and source configuration. The next ISO still needs a checksum, content and startup comparison. A first refresh can fetch the omitted indexes again.
+A SquashFS fixture using the recipe's exact patterns omitted plain and compressed source indexes and retained the binary index, AppStream data, signature metadata and source configuration. A first refresh can fetch the omitted indexes again.
+
+The rebuilt Preview5 ISO measured 3,570,057,216 bytes, down 9,748,480 bytes from `clockfix-003`. The real SquashFS was 12,200,102 bytes smaller. Its listing contains no cached source indexes and retains binary indexes, AppStream data, signed Release metadata and `/etc/apt/sources.list`. The package name set differs only by the new kernel name. Fifty-three shared package versions changed, so this is a whole-image comparison. [Build evidence](../HANDOFF.md#preview5-iso-export-and-audit--2026-11-29)
 
 Ark's recommended `unar` backend pulls in GNUstep. Debian already tracked GNUstep's build-tool dependency and removed it in version `1.31.1-4`. Keep the archive backend and verify the dependency closure when a fixed package is available from the target release. [Debian bug #1112161](https://bugs-devel.debian.org/cgi-bin/bugreport.cgi?bug=1112161)
 

@@ -1,5 +1,11 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview5 ISO export and audit — 2026-11-29
+
+`preview5-retry` finished with controller exit 0 and guest power-off. The ISO at `artifacts/vm-build-preview5-retry/windows12-amd64-preview.iso` is 3,570,057,216 bytes and passed SHA-256 verification as `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84`. Its artifact and desktop package checksums both passed. The queued five-minute BIOS capture was canceled while waiting, and the manual content audit and 75-second BIOS capture completed 0 instead. `artifacts/audit-preview5-retry/result.json` records a passing audit, and `artifacts/bios-menu-preview5-retry/screen-0005.ppm` shows the BIOS menu and Linux 6.12.118.
+
+The audited SquashFS is 2,758,238,208 bytes. It contains binary package and AppStream indexes, signed Release metadata and `/etc/apt/sources.list`, and has zero cached APT source indexes. Its package list contains the same names as the reference except for the kernel replacement, and 53 shared packages have newer or different versions. The ISO is 9,748,480 bytes smaller and the SquashFS is 12,200,102 bytes smaller than `clockfix-003`. Version differences prevent assigning the full size change to the cache exclusion.
+
 ## Preview5 build retry — 2026-11-29
 
 The approved execution path can access the existing KVM device, bind loopback and reach signed Debian metadata. The first `preview5` build passed all 112 guest tests and authenticated package export, then its controller exited 143 during download. There is no completed ISO or exit marker in that run. The associated validation queue was canceled and the partial disk remains available for diagnosis.
