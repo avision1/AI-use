@@ -1,5 +1,13 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## 2026-11-29 managed session
+
+`clockfix-003` remains the newest available ISO. Its checksum and BIOS boot menu were reconfirmed under TCG. The retained evidence covers the earlier BIOS and plain UEFI installations and BIOS desktop workflows. See [the VM quickstart](docs/VM_QUICKSTART.md) and [the managed-session handoff](HANDOFF.md#managed-session-continuation--2026-11-29).
+
+The preview5 source now has a socket-free guest preflight, builder transfer authentication and integrity checks, and a package-owned offline Bottles guide. The runner supports Secure Boot with authenticated OVMF and TCG. The current session lacks KVM and refuses the full builder's loopback socket, so the fresh ISO, installed Secure Boot and target hardware remain separate gates.
+
+The offline guest passed 112 tests and exported a checksum-verified preview5 desktop package. The 2 GiB headless reference boot provides measured base-system startup and idle results. The 2 GiB Secure Boot and 3 GiB BIOS graphical TCG runs reached SDDM before showing a black display. The cache-only recipe change needs a new ISO and a like-for-like installed comparison. See [resource efficiency](docs/RESOURCE_EFFICIENCY.md).
+
 ## 2026-11-20 restart
 
 The `clockfix-003` image also completed BIOS Calamares, ISO-free boot, signed repository upgrades and normal Discover authorization, Dolphin trash recovery, Writer save and reopen, and installed changes surviving a guest reboot. The Microsoft 365 launcher reached the public sign-in page. The same ISO booted with Secure Boot enabled and kernel integrity lockdown in Microsoft-enrolled OVMF. See [the daily-drive evidence](HANDOFF.md#daily-drive-validation--2026-11-20). Preview5 adds the taskbar Guide and passed 106 contained source and deterministic packaging checks. Its ISO build and runtime acceptance are pending. No VM remains active.

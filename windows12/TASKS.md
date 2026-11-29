@@ -1,5 +1,13 @@
 # Stable tasks
 
+## 2026-11-29 managed-session tasks
+
+- W12-005: Keep `clockfix-003` available for VM installation. Run preview5's full build and checksum/content audit when loopback and Debian repository access are available.
+- W12-023: Use the offline contained check and its verified desktop package export when host sockets are unavailable. See [the preflight guide](docs/OVERLAY_VM_CHECK.md).
+- W12-039: Use the Secure Boot TCG or KVM harness with authenticated enrolled firmware. Require reviewed EFI variables and kernel lockdown from both live and ISO-free installed boots before recording installed Secure Boot for that ISO.
+- W12-006 and W12-043: Checkpoint to GitHub main with nonforced updates. Keep one low-priority VM active and measure memory and disk headroom before each run.
+- W12-018: Establish repeatable startup and idle resource measurements on installed older-hardware profiles. Compare cache-only trimming on a rebuilt ISO and check package lists, printing, fonts, security updates and the first refresh. See [resource efficiency](docs/RESOURCE_EFFICIENCY.md).
+
 ## 2026-11-20 restart tasks
 
 - W12-005: `clockfix-003` passed checksum, content audit, normal UEFI and BIOS Calamares with RTC update, and ISO-free installed boot and Wayland login on both paths. BIOS daily workflows, same-disk reboot and live Secure Boot enforcement passed. All 106 source checks passed for preview5. Its build and installed Secure Boot acceptance remain open. See the [daily-drive evidence](HANDOFF.md#daily-drive-validation--2026-11-20).

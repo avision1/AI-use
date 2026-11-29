@@ -8,6 +8,18 @@ The `clockfix-003` ISO is 3,579,805,696 bytes. Its compressed SquashFS is 2,770,
 
 The next build retains both packages. It excludes only preloaded source package index caches when creating the SquashFS. The cached files occupied 65,014,998 bytes in the retained live filesystem. Binary package indexes, AppStream metadata and source repository configuration stay available. An APT refresh regenerates the source indexes. Measure the new compressed image before attributing ISO savings, and measure both installed guests after the same update sequence to compare steady storage use. [Debian Live SquashFS build](https://github.com/debian-live/live-build/blob/debian/scripts/build/binary_rootfs)
 
+A SquashFS fixture using the recipe's exact patterns omitted plain and compressed source indexes and retained the binary index, AppStream data, signature metadata and source configuration. The next ISO still needs a checksum, content and startup comparison. A first refresh can fetch the omitted indexes again.
+
+Ark's recommended `unar` backend pulls in GNUstep. Debian already tracked GNUstep's build-tool dependency and removed it in version `1.31.1-4`. Keep the archive backend and verify the dependency closure when a fixed package is available from the target release. [Debian bug #1112161](https://bugs-devel.debian.org/cgi-bin/bugreport.cgi?bug=1112161)
+
+## Measured reference boots
+
+Both graphical tests used the unchanged `clockfix-003` ISO and 2D VirtIO graphics. A 2 GiB OVMF Secure Boot TCG guest and a 3 GiB SeaBIOS TCG guest with the Nehalem CPU profile reached SDDM startup and then showed a black framebuffer. The first guest's EFI stub logs Secure Boot enabled. Neither test reached a reviewed desktop. The earlier BIOS and plain UEFI KVM installation evidence remains the reference for graphical use. [VM quickstart](VM_QUICKSTART.md)
+
+A separate 2 GiB Nehalem TCG run booted the ISO's kernel and initramfs directly to `multi-user.target`, with a serial console, no guest NIC, and no installed disk. Guest startup reached the target in about 124 seconds. `live-config.service` spent 74.7 seconds on the critical chain and `ldconfig.service` took 33.9 seconds, with overlapping work. After login, the base OS reported 252 MiB RAM used and 1,720 MiB available, zero configured swap, and about 24 MiB used in the live overlay. These are live headless measurements. The installed desktop still needs its own startup, memory and idle samples. Raw evidence is in `artifacts/efficiency-headless-clockfix-003/serial.log`.
+
+Across twelve five-second samples, guest CPU idle rounded to 100%. The virtual CD recorded one additional 36 KiB read and no writes across the sampling window. The guest reported 252 MiB used and 1,721 MiB available at the end. NetworkManager, CUPS browsing, WirePlumber and ModemManager were resident. Their individual RSS includes shared memory, so it does not establish a removable cost by itself.
+
 ## Compare installed guests
 
 Use three clean boots per image with the same firmware, emulated CPU, vCPU count, RAM, virtual display, disk model and network mode. Record host elapsed time to SDDM and an interactive Plasma desktop. Compare first login on a new profile and subsequent login separately. Allow background activity to settle, then collect a fixed 60-second idle window. Keep live media and installed results separate.
