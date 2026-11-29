@@ -4,6 +4,12 @@
 
 Follow the [managed-session runbook](RUNBOOK.md#managed-session-without-kvm-or-network-sockets) when this session has no KVM or socket access. Keep one low-priority VM active, measure RAM and SSD headroom before each launch, and keep the project under 60 GB total allocation. Reconcile actual artifacts and GitHub main before relying on older checkpoints.
 
+## Efficiency and upstream issues
+
+Measure startup, settled CPU, RAM and storage on the exact VM profile and image. Accept footprint reductions after checking equivalent functionality and startup/runtime performance. Apply and test downstream fixes in this project first.
+
+Consider an upstream GitHub issue only for a well-vetted defect attributable to that project. Search existing open and closed reports and skip duplicates. Draft the report with evidence and identify the actual AI model that found it while working on Windows12. Only after drafting, ask five agents to review whether the issue warrants maintainer time. Include at least one GPT-6.2 Astra reviewer and one GPT-6.1 Sol reviewer. Submit only with five approvals and a dedicated AI GitHub credential, separate from the user's personal account.
+
 ## Current status — development resumed
 
 Use the [restart checkpoint](HANDOFF.md#restart-checkpoint--2026-11-20) and [rebuild runbook](RUNBOOK.md#rebuild-after-local-removal). The historical removal below explains why the prior VM and tools are absent. Keep one VM active at a time, retain inputs with a build or reconstruction purpose, and reclaim disposable outputs once their evidence is saved and no remaining gate depends on them. Push reviewed Windows12 checkpoints to main.
