@@ -1,6 +1,6 @@
 # Install Windows12 in a virtual machine
 
-Use the Debian amd64 preview ISO and a new virtual disk. The `clockfix-003` image passed offline Calamares installation and an installed Plasma login under both SeaBIOS and normal OVMF UEFI. Its BIOS guest also passed networking, Discover updates, file recovery, document reopening and reboot persistence. [Test results and image provenance](../HANDOFF.md#daily-drive-validation--2026-11-20)
+Use the Debian amd64 preview ISO and a new virtual disk. Preview5 passed offline Calamares installation at 3 GiB under KVM Secure Boot and launched installed Plasma Wayland at 2 GiB. The earlier `clockfix-003` image passed offline Calamares and installed Plasma under both SeaBIOS and normal OVMF UEFI. [Preview5 provenance](../HANDOFF.md#preview5-iso-export-and-audit--2026-11-29) · [Earlier VM checks](../HANDOFF.md#daily-drive-validation--2026-11-20)
 
 ## Verify the image
 
@@ -10,26 +10,26 @@ Keep `windows12-amd64-preview.iso` and its matching `SHA256SUMS` from the same b
 sha256sum --check SHA256SUMS
 ```
 
-Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches the project record for that build. The retained `clockfix-003` ISO has SHA-256 `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54`. New builds have their own digests. [Clockfix-003 export and content audit](../HANDOFF.md#restart-checkpoint--2026-11-20)
+Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches the project record. Preview5 has SHA-256 `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84`. The retained `clockfix-003` ISO has SHA-256 `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54`. [Clockfix-003 export and content audit](../HANDOFF.md#restart-checkpoint--2026-11-20)
 
 ## Create the VM
 
 | Setting | Value |
 | --- | --- |
 | Guest type | Debian 13, x86-64 |
-| CPU and memory | 2 virtual CPUs and 4 GiB RAM, the configuration used in the desktop tests |
+| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview5 also passed installation at 3 GiB and limited installed desktop checks at 2 GiB, under KVM. |
 | Storage | One new 20 GiB or larger virtual disk. Use 32 GiB if you plan to keep local documents or add applications. The tests used a qcow2 image attached as a VirtIO block disk. |
 | Display and pointer | 2D VirtIO VGA and a virtual USB tablet |
 | Network | One VirtIO Ethernet adapter in NAT mode for browsing and updates. You can leave it disconnected during installation. |
 | Boot media | Attach the verified ISO as a virtual optical drive. |
 
-For an installed VM, choose Legacy BIOS or UEFI and keep that profile for subsequent boots. Use the Secure Boot profile for live evaluation.
+Choose the profile verified for your image and keep it for subsequent boots.
 
-| Firmware | QEMU configuration | Evidence for `clockfix-003` |
+| Firmware | QEMU configuration | Verified evidence |
 | --- | --- | --- |
-| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | Calamares install and disk boot, Plasma login and daily workflows |
-| UEFI | Plain OVMF, `q35`, KVM with host CPU, SMM off, persistent VM-specific NVRAM | Calamares install and disk boot, Plasma login and LibreOffice Calc |
-| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Live boot with Secure Boot enforcement. Installed Secure Boot is a separate validation gate. |
+| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview5 reached the BIOS boot menu. |
+| UEFI | Plain OVMF, `q35`, KVM with host CPU, SMM off, persistent VM-specific NVRAM | `clockfix-003` install, disk boot, Plasma login and Calc. |
+| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview5 install and ISO-free Plasma login with Secure Boot and kernel integrity lockdown. |
 
 Keep the VM limited to its own disk and optical drive. For a lab run that needs recorded screenshots and logs, use the project's contained test tools. [Desktop harness](DESKTOP_TEST.md)
 
@@ -40,7 +40,7 @@ Keep the VM limited to its own disk and optical drive. For a lab run that needs 
 3. Select **Erase disk** only after confirming the target is the new, empty virtual disk. With the tested VirtIO block device it appears as `/dev/vda`. The BIOS profile uses an ext4 root and installs GRUB to the virtual disk. The UEFI profile uses an EFI System Partition and ext4 root.
 4. Set your user name and a password, leave automatic login off, and review the partition summary before proceeding.
 5. Wait for **All Done**, then shut down the live session. Detach the ISO and follow the media-removal prompt if it appears. Start the VM again with the virtual disk first in the boot order.
-6. At the Plasma login screen, sign in as the user you created. Search the application menu for **Windows12 Guide** to read the help offline. Preview5 source adds the Guide to the taskbar for new profiles. The application menu is the entry point on `clockfix-003`.
+6. At the Plasma login screen, sign in as the user you created. Select **Windows12 Guide** on the Preview5 taskbar to read the help offline. On `clockfix-003`, find the Guide in the application menu.
 
 ## Update and use the desktop
 

@@ -2,7 +2,7 @@
 
 An independent installable Linux distribution project for everyday Windows-style workflows. The first implementation targets Debian 13 amd64 and KDE Plasma, with a familiar taskbar, file manager, settings, Office web launchers and an offline office alternative. It is not a Microsoft product.
 
-The `clockfix-003` preview passes the content audit, BIOS and normal UEFI Calamares installation, and installed-disk boot without the ISO. It set the hardware clock in both installers. The BIOS VM also passed software updates, file recovery, document reopening and reboot persistence. The live ISO booted with Secure Boot enforced in enrolled OVMF. Preview5 adds a taskbar shortcut to the offline guide and passed the contained source checks. Its ISO build, installed Secure Boot and target-device testing remain open. See [the daily-drive evidence](HANDOFF.md#daily-drive-validation--2026-11-20) and [project state](PROJECT_STATE.md).
+Preview5 is available as a checksum-verified ISO. It passed content audit and completed Calamares under KVM Secure Boot. A 2 GiB VM booted the installed disk into Plasma Wayland and opened both offline guides. The earlier `clockfix-003` image passed BIOS and plain UEFI installation, with software updates, file recovery, documents and reboot persistence exercised on BIOS. See [Preview5 evidence](HANDOFF.md#preview5-iso-export-and-audit--2026-11-29) and [the previous daily-drive checks](HANDOFF.md#daily-drive-validation--2026-11-20).
 
 To use the preview in a VM, follow the [installation and first-login guide](docs/VM_QUICKSTART.md).
 

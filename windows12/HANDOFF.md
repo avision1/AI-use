@@ -1,10 +1,22 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Paused at user request — 2026-11-29
+
+Preview5 ISO is verified and available at `artifacts/vm-build-preview5-retry/windows12-amd64-preview.iso`. Its 3 GiB Secure Boot installation completed, and its ISO-free 2 GiB KVM child logged into Wayland. The child recorded 15.9 seconds from kernel start to the graphical target, 595 MiB available memory with Konsole open and Welcome Center dismissed, and 96–98% idle CPU. Both offline guides opened. Dolphin tiled using Win+Left, and Calc saved and reopened `Efficiency-check.ods` with a result of 42. The QMP trace records a guest-initiated reset. The separate post-reboot file comparison was paused.
+
+Preview6 source adds a fresh-account seed for quieter startup and familiar shortcuts. A disposable account on the Preview5 child exercised the equivalent configuration: no automatic Welcome Center window, manual Welcome Center opened, Win+R launched KRunner, Win+I opened Settings, both existing KRunner shortcuts worked, and Win+Shift+R launched Spectacle's recording selection. The build package and full ISO have not been produced for Preview6.
+
+The installed review used session 18961 and `artifacts/installed-secure-2g-preview5-retry/`. The controller received `stop` at the pause. On resume, read its `result.json` and confirm the runner lock is free before starting another guest. Preserve the installed baseline and writable child. Then run `nice -n 19 ionice -c 3 taskset -c 10-11 python3 -B scripts/check-overlay-vm.py --offline` from the contained environment to verify the Preview6 package and checksums.
+
 ## Preview5 ISO export and audit — 2026-11-29
 
 `preview5-retry` finished with controller exit 0 and guest power-off. The ISO at `artifacts/vm-build-preview5-retry/windows12-amd64-preview.iso` is 3,570,057,216 bytes and passed SHA-256 verification as `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84`. Its artifact and desktop package checksums both passed. The queued five-minute BIOS capture was canceled while waiting, and the manual content audit and 75-second BIOS capture completed 0 instead. `artifacts/audit-preview5-retry/result.json` records a passing audit, and `artifacts/bios-menu-preview5-retry/screen-0005.ppm` shows the BIOS menu and Linux 6.12.118.
 
 The audited SquashFS is 2,758,238,208 bytes. It contains binary package and AppStream indexes, signed Release metadata and `/etc/apt/sources.list`, and has zero cached APT source indexes. Its package list contains the same names as the reference except for the kernel replacement, and 53 shared packages have newer or different versions. The ISO is 9,748,480 bytes smaller and the SquashFS is 12,200,102 bytes smaller than `clockfix-003`. Version differences prevent assigning the full size change to the cache exclusion.
+
+The 3 GiB live KVM guest reached Plasma and completed offline Calamares under OVMF Secure Boot. `artifacts/calamares-secure-preview5-retry/screen-0020.ppm` shows the new virtual GPT disk plan. Screen 0025 records `SecureBoot=1`, `SetupMode=0`, integrity lockdown and the live overlay, and screen 0029 shows All done. The installer log reports RTC success, EFI GRUB and completion, with SHA-256 `be6dcf4f3608366d38915450c578fcfda6d5cd7d8a4f5c2fc9376222fb2b4b29`. The guest exited 0 with unchanged firmware inputs and retained disk/NVRAM. The derived audit SquashFS was reclaimed after preserving its listing, report and digest.
+
+The ISO-free 2 GiB review booted `\\EFI\\Debian\\shimx64.efi` from its disk and signed into Wayland. Its serial proof verifies `SecureBoot=1`, `SetupMode=0`, integrity lockdown, ext4 on `/dev/vda2` and the FAT EFI partition on `/dev/vda1`. Systemd reached the graphical target in 15.9 seconds total. The network was disconnected. Screens 0012 and 0014 show the local Guide and Windows Applications page, and screen 0017 shows Dolphin tiled to the left with the native Windows-key shortcut. See [resource measurements](docs/RESOURCE_EFFICIENCY.md) for the 60-second desktop idle sample.
 
 ## Preview5 build retry — 2026-11-29
 

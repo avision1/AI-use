@@ -1,0 +1,9 @@
+[services][org.kde.krunner.desktop]
+_launch=Alt+Space\tAlt+F2\tSearch\tMeta+R
+
+[services][org.kde.spectacle.desktop]
+# Keep region recording on its stock shifted shortcut.
+RecordRegion=Meta+Shift+R
+
+[services][systemsettings.desktop]
+_launch=Tools\tMeta+I

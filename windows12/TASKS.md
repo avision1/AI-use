@@ -1,5 +1,11 @@
 # Stable tasks
 
+## Preview5 acceptance — 2026-11-29
+
+- W12-005: Full checksum, content audit, BIOS menu capture, Secure Boot Calamares, ISO-free Wayland login and offline guide workflows passed on Preview5.
+- W12-039: Preview5 passed live and installed Secure Boot under KVM with enrolled OVMF. The TCG desktop rendering failure remains separate.
+- W12-018: Record comparable installed startup, idle and first-login behavior. The network-off 2 GiB Preview5 profile has its first measurement. Expand the workload and validate the new-account Preview6 defaults.
+
 ## 2026-11-29 managed-session tasks
 
 - W12-005: Keep `clockfix-003` available for VM installation. Run preview5's full build and checksum/content audit when loopback and Debian repository access are available.

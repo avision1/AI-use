@@ -251,6 +251,24 @@ class DesktopAssetTests(unittest.TestCase):
         parser.read(IMAGE / "etc/skel/.config/kdeglobals")
         self.assertEqual(parser["KDE"]["SingleClick"], "false")
 
+    def test_welcome_defaults_only_seed_the_bundled_version(self):
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.optionxform = str
+        parser.read(IMAGE / "etc/skel/.config/plasma-welcomerc")
+        self.assertEqual(parser.sections(), ["General"])
+        self.assertEqual(dict(parser["General"]), {"LastSeenVersion": "6.3.4"})
+
+    def test_familiar_shortcuts_keep_existing_alternatives(self):
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.optionxform = str
+        parser.read(IMAGE / "etc/skel/.config/kglobalshortcutsrc")
+        self.assertEqual(
+            parser["services][org.kde.krunner.desktop"]["_launch"].split(r"\t"),
+            ["Alt+Space", "Alt+F2", "Search", "Meta+R"],
+        )
+        self.assertEqual(parser["services][org.kde.spectacle.desktop"]["RecordRegion"], "Meta+Shift+R")
+        self.assertEqual(parser["services][systemsettings.desktop"]["_launch"].split(r"\t"), ["Tools", "Meta+I"])
+
     def test_welcome_local_assets_and_no_active_scripts(self):
         page = IMAGE / "usr/local/share/windows12/welcome.html"
         self.assertTrue(page.is_file())

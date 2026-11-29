@@ -9,7 +9,12 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.0~preview5'
+VERSION = '0.1.0~preview6'
+CONFFILES = b'''/etc/skel/.config/kdeglobals
+/etc/skel/.config/kglobalshortcutsrc
+/etc/skel/.config/kwinrc
+/etc/skel/.config/plasma-welcomerc
+'''
 CONTROL = f'''Package: windows12-desktop
 Version: {VERSION}
 Architecture: all
@@ -75,7 +80,8 @@ def main():
     package = out / f'windows12-desktop_{VERSION}_all.deb'
     if package.is_symlink():
         raise SystemExit('Output symlink refused')
-    payload = b'!<arch>\n' + member('debian-binary', b'2.0\n') + member('control.tar.gz', tarball([('./control', CONTROL.encode(), 0o644), ('./conffiles', b'/etc/skel/.config/kdeglobals\n/etc/skel/.config/kwinrc\n', 0o644)])) + member('data.tar.gz', tarball(entries))
+    control = tarball([('./control', CONTROL.encode(), 0o644), ('./conffiles', CONFFILES, 0o644)])
+    payload = b'!<arch>\n' + member('debian-binary', b'2.0\n') + member('control.tar.gz', control) + member('data.tar.gz', tarball(entries))
     package.write_bytes(payload)
     digest = hashlib.sha256(payload).hexdigest()
     checksum = out / 'SHA256SUMS'

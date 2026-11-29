@@ -22,6 +22,12 @@ A separate 2 GiB Nehalem TCG run booted the ISO's kernel and initramfs directly 
 
 Across twelve five-second samples, guest CPU idle rounded to 100%. The virtual CD recorded one additional 36 KiB read and no writes across the sampling window. The guest reported 252 MiB used and 1,721 MiB available at the end. NetworkManager, CUPS browsing, WirePlumber and ModemManager were resident. Their individual RSS includes shared memory, so it does not establish a removable cost by itself.
 
+## Preview5 installed with 2 GiB RAM
+
+An ISO-free KVM Secure Boot child of the sealed Calamares disk reached the graphical target in 15.9 seconds, as measured by guest systemd. Plasma Wayland signed in with the network disconnected. The root filesystem used 7.83 GB. With one Konsole window open and Welcome Center dismissed, the guest used 1,340 MiB RAM and had 595 MiB available, with zero swap. Across twelve five-second samples, guest CPU idle was 96–98% and block input was zero. Tests of the two offline guides and Dolphin were run after that window.
+
+The automatic Welcome Center used about 215 MiB of proportional memory in one first-login sample. Available memory rose from 450 MiB to 595 MiB after it was dismissed. Preview6 seeds the bundled Welcome Center version for new accounts, so opening it becomes a user action and significant upgrades can still show their notes. Its launcher and the taskbar's Windows12 Guide remain available. [KDE's first-login and upgrade behavior](https://github.com/KDE/plasma-welcome/blob/v6.3.4/src/kded/daemon.cpp#L15-L58)
+
 ## Compare installed guests
 
 Use three clean boots per image with the same firmware, emulated CPU, vCPU count, RAM, virtual display, disk model and network mode. Record host elapsed time to SDDM and an interactive Plasma desktop. Compare first login on a new profile and subsequent login separately. Allow background activity to settle, then collect a fixed 60-second idle window. Keep live media and installed results separate.
