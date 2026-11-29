@@ -4,6 +4,8 @@ An independent installable Linux distribution project for everyday Windows-style
 
 The `clockfix-003` preview passes the content audit, BIOS and normal UEFI Calamares installation, and installed-disk boot without the ISO. It set the hardware clock in both installers. The BIOS VM also passed software updates, file recovery, document reopening and reboot persistence. The live ISO booted with Secure Boot enforced in enrolled OVMF. Preview5 adds a taskbar shortcut to the offline guide and passed the contained source checks. Its ISO build, installed Secure Boot and target-device testing remain open. See [the daily-drive evidence](HANDOFF.md#daily-drive-validation--2026-11-20) and [project state](PROJECT_STATE.md).
 
+To use the preview in a VM, follow the [installation and first-login guide](docs/VM_QUICKSTART.md).
+
 ## Start or resume engineering
 
 Read [AGENTS.md](AGENTS.md), [HANDOFF.md](HANDOFF.md) and [RUNBOOK.md](RUNBOOK.md). All project writes—including VM disks, caches, downloaded dependencies, temporary files and build logs—must stay within this `windows12/` folder. Only ordinary repository Git metadata is excepted. Never run the target installer or package installation against the host.
