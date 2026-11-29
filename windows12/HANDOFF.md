@@ -1,5 +1,13 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview5 build retry — 2026-11-29
+
+The approved execution path can access the existing KVM device, bind loopback and reach signed Debian metadata. The first `preview5` build passed all 112 guest tests and authenticated package export, then its controller exited 143 during download. There is no completed ISO or exit marker in that run. The associated validation queue was canceled and the partial disk remains available for diagnosis.
+
+The active TTY retry is `preview5-retry` (builder session 4149, monitor 75665, validation queue 73122). It uses four KVM vCPUs on host CPUs 8–11, low CPU/I/O priority and a 57 GB project allocation guard. The source archive SHA-256 is `6093e955196a5ac61916ca2a19c99d57d1a42d9cb753866556dc29afd5020556`, identical to the first attempt. It passed 112 guest tests and has advanced beyond the first attempt. Do not start a second guest while this runner owns `runner.lock`.
+
+Check `artifacts/vm-build-preview5-retry/serial.log`, `.work/build-preview5-retry.log` and `.work/validate-preview5-retry.log`. The queue waits for export and lock release, then runs the content and BIOS capture gates. After it stops, check the source-index exclusion against the real SquashFS listing, run a contained Calamares install on a new disk, and review that disk without the ISO. Use a separate 2 GiB child of the sealed baseline for low-memory installed checks.
+
 ## Managed-session continuation — 2026-11-29
 
 GitHub main accepted the VM quickstart at `412e18f28a1705f42008018db14dbd0e269438bd` and the build security/offline VM checkpoint at `36f92578ac77d2c9c71d5b6128c3f3f5faa1b260`. Both updates were nonforced and verified by reading back main. The local checkout holds the same project changes at `003bd7a` on its prior base. Native HTTPS Git could not resolve GitHub in this session, so the authenticated GitHub connector published the changes on top of the current remote history.
