@@ -3,8 +3,10 @@
 ## Preview6 verification — 2026-11-29
 
 - W12-023: Passed 114 offline guest checks, deterministic desktop packaging and checksum verification. Guest shutdown confirmed.
-- W12-005: Build Preview6 in the contained KVM guest, compare the exported desktop package to the offline preflight, and verify the ISO checksum, content and boot menu.
-- W12-018: Verify Preview6 first-login behavior on a fresh installed account and complete the Preview5 post-reboot file comparison. [Evidence and next command](HANDOFF.md#preview6-offline-package-verification--2026-11-29)
+- W12-005: Preview6 KVM build, package comparison, ISO checksum, content audit and BIOS boot menu passed. [Build evidence](HANDOFF.md#preview6-iso-export-and-audit--2026-11-29)
+- W12-039: Preview6 passed live and installed Secure Boot enforcement under KVM with enrolled OVMF. Physical hardware remains open.
+- W12-018: Preview6 first-login behavior passed at 2 GiB. Repeat matched measurements before attributing performance differences to the image. [Measurements](docs/RESOURCE_EFFICIENCY.md#preview6-installed-at-the-same-memory-setting)
+- W12-040: Preview6 reopened a Calc fixture after a measured disk reboot and the file checksum matched. The separate Preview5 post-reboot comparison remains open.
 
 ## Preview5 acceptance — 2026-11-29
 

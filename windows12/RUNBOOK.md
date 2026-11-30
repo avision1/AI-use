@@ -1,5 +1,18 @@
 # Runbook
 
+## Repeat the Preview6 2 GiB installed profile
+
+Preview6 has an audited ISO and a stopped Secure Boot Calamares baseline with its final NVRAM. The first installed review passed under KVM. Check the shared runner lock, filesystem and project allocation before starting a fresh child. Use the [contained environment](#contained-setup) and the approved execution path with the existing KVM device. Keep the guest offline for the matched resource comparison. [Build and installed evidence](HANDOFF.md#preview6-iso-export-and-audit--2026-11-29)
+
+```sh
+nice -n 19 ionice -c 3 taskset -c 10-11 python3 -Bu scripts/manual-disk-review.py \
+  --live-result artifacts/calamares-secure-preview6/result.json \
+  --output artifacts/installed-secure-2g-preview6-repeat-001 --memory 2048 \
+  --accelerator kvm --cpu-profile host --video virtio --firmware-profile uefi-secure
+```
+
+For the Preview5 comparison, select `artifacts/calamares-secure-preview5-retry/result.json` and a new output path. Use a fresh child for each first-login sample and keep each stopped result and its metrics. Check project space before opening the next child. [Measurement procedure](docs/RESOURCE_EFFICIENCY.md#compare-installed-guests)
+
 ## Managed session without KVM or network sockets
 
 Inspect `/dev/kvm`, `taskset -pc $$`, `free -h`, `du -sx -B1 .` and `df -B1 .` before scheduling a guest. On the 12-logical-CPU, 15 GiB session on November 29, the project used CPUs 10–11 at niceness 19 and idle I/O priority. The overlay guest uses 2 GiB of RAM. A desktop guest uses 4 GiB. Check free RAM and storage between guests, keep at most one guest running, and keep total project allocation below 60 GB.

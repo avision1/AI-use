@@ -28,6 +28,10 @@ An ISO-free KVM Secure Boot child of the sealed Calamares disk reached the graph
 
 The automatic Welcome Center used about 215 MiB of proportional memory in one first-login sample. Available memory rose from 450 MiB to 595 MiB after it was dismissed. Preview6 seeds the bundled Welcome Center version for new accounts, so opening it becomes a user action and significant upgrades can still show their notes. Its launcher and the taskbar's Windows12 Guide remain available. [KDE's first-login and upgrade behavior](https://github.com/KDE/plasma-welcome/blob/v6.3.4/src/kded/daemon.cpp#L15-L58)
 
+## Preview6 installed at the same memory setting
+
+The network-free, two-vCPU KVM Secure Boot guest with 2 GiB RAM reached the graphical target in 38.2 seconds from kernel startup. With one Konsole window and no automatic Welcome Center, it reported 1,258 MiB used, 677 MiB available and no swap. CPU idle was 99–100% over twelve five-second samples. These are single runs from separate sessions. Compare three clean boots under the same host load before attributing the startup or memory differences to Preview6. The raw sample is in `artifacts/installed-secure-2g-preview6/serial.log`. [Installed test evidence](../HANDOFF.md#preview6-iso-export-and-audit--2026-11-29)
+
 ## Compare installed guests
 
 Use three clean boots per image with the same firmware, emulated CPU, vCPU count, RAM, virtual display, disk model and network mode. Record host elapsed time to SDDM and an interactive Plasma desktop. Compare first login on a new profile and subsequent login separately. Allow background activity to settle, then collect a fixed 60-second idle window. Keep live media and installed results separate.

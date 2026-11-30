@@ -1,8 +1,12 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Preview6 ISO audited and installed — 2026-11-29
+
+The Preview6 build completed in KVM. The ISO and desktop package passed checksum verification, the ISO passed content audit, and the BIOS boot menu was observed. Preview6 and Preview5 have the same ISO size and differ only in the desktop package version in their package manifests. Secure Boot Calamares completed at 3 GiB. The ISO-free 2 GiB child maintained Secure Boot enforcement and verified Wayland first login, the quieter Welcome Center default and the familiar shortcuts. A guest reboot preserved the Calc fixture byte for byte. The taskbar Guide opened offline. The child shut down with the baseline and firmware inputs unchanged. [Preview6 build and installation evidence](HANDOFF.md#preview6-iso-export-and-audit--2026-11-29)
+
 ## Preview6 desktop package verified — 2026-11-29
 
-The offline guest passed all 114 checks and shut down. It exported a checksum-verified `0.1.0~preview6` desktop package with the new-account Welcome Center and keyboard shortcut defaults. Preview5 remains the current audited ISO while the Preview6 image and installed first-login gates are pending. The approved execution path provides KVM, loopback and Debian repository access. [Package evidence and build command](HANDOFF.md#preview6-offline-package-verification--2026-11-29)
+The offline guest passed all 114 checks and shut down. It exported a checksum-verified `0.1.0~preview6` desktop package with the new-account Welcome Center and keyboard shortcut defaults. The approved execution path provides KVM, loopback and Debian repository access. [Package evidence and build command](HANDOFF.md#preview6-offline-package-verification--2026-11-29)
 
 ## Preview5 built and installed — 2026-11-29
 

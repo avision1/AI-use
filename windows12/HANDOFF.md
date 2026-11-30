@@ -1,12 +1,28 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview6 ISO export and audit — 2026-11-29
+
+The four-vCPU KVM builder `preview6` exited 0 and stopped. All 114 guest checks passed, and the exported desktop package matched the offline package byte for byte. The builder and preflight archives have the same 63 files, content and executable flags. Their tar metadata differs because the builder retains the checkout modes. The builder source archive SHA-256 is `5163e59e6911e27ddba4ee147f678c73cd4d063e5ea97ca39fcfe85b8480b685`.
+
+`artifacts/vm-build-preview6/windows12-amd64-preview.iso` is 3,570,057,216 bytes. Its verified SHA-256 is `0b38418dc9ac174970205fcbbd30e5d8fa57a243c1001d08e5e6ac3209aedb01`. It passed the content audit in `artifacts/audit-preview6/result.json`, including the new skeleton defaults and both El Torito boot entries. The BIOS TCG capture in `artifacts/bios-menu-preview6/screen-0001.ppm` shows the boot menu and Linux 6.12.118. The ISO is the same size as Preview5 and the package manifests differ only in the `windows12-desktop` version.
+
+The network-free KVM live guest completed Calamares at 3 GiB. In `artifacts/calamares-secure-preview6/`, screen 0023 shows GPT, EFI and ext4 on the 20 GiB virtual `/dev/vda`. Screen 0031 shows `SecureBoot=1`, `SetupMode=0`, kernel integrity lockdown and the live overlay. Screen 0043 shows completion. `calamares-session.log` SHA-256 `70d1ae6dc78c8df028707d713d2c9c5c8cbe516ddf1ce21993ff42d037ed79bd` records the RTC update, EFI GRUB install and successful completion. QEMU exited 0 with the original firmware inputs unchanged. The virtual disk and final NVRAM are retained.
+
+The ISO-free, network-free 2 GiB KVM child in `artifacts/installed-secure-2g-preview6/` booted Debian's signed shim and signed in to Wayland. Screen 0016 records installed `SecureBoot=1`, `SetupMode=0` and integrity lockdown, ext4 on `/dev/vda2`, FAT EFI on `/dev/vda1`, Preview6 installed and zero failed systemd units. The fresh account showed the Plasma desktop without an automatic Welcome Center in screens 0007 and 0008, 48 seconds apart. Win+R opened KRunner, Win+I opened System Settings, and Win+Shift+R opened Spectacle's region recording selector. Alt+F2 opened KRunner, and launching `plasma-welcome` manually opened the Welcome Center. Screens 0009 and 0015–0018 retain these observations.
+
+For reboot persistence, a public Calc fixture was generated in the installed user's Documents directory. The QMP trace records a guest-initiated reset. The boot ID changed and `preview6.ods` retained SHA-256 `4d51f3fb8ec83742030a7c5d1e46ac06660cad66c197f94334064d3247fd19bc`. Screen 0023 shows Calc reopened the same file with value 42, and screen 0025 shows the offline taskbar Guide. The before and after results are in the child serial log. The child shut down cleanly with baseline and firmware inputs unchanged. Its `result.json` SHA-256 is `ae4c8add40b3ca6d7bcf9a823f708c4ed8ce2dbdee4a5f63ca1c2b7443d37c5f`.
+
+Before the build, the completed Preview5 builder disk was retired under the runner lock after verifying the preserved ISO, desktop package, frozen source, audit and backing chains. This reclaimed 21,084,217,344 bytes. The Preview5 installed baseline and child remain available. The Preview6 audit's extract was reclaimed after verifying its digest and retaining its listing and report, which freed another 2,758,242,304 allocated bytes.
+
+The shared runner lock is free and builder QMP has no listener. The project uses 55.86 GB, with 31.95 GB free on the filesystem. The next work is a matched Preview5 and Preview6 startup and idle comparison and acceptance on target hardware. Use new review output directories and keep the same firmware, virtual geometry and network mode. [Repeat the 2 GiB profile](RUNBOOK.md#repeat-the-preview6-2-gib-installed-profile)
+
 ## Preview6 offline package verification — 2026-11-29
 
 The Preview5 installed review stopped at the operator's request. Its result records QEMU exit 0, the sealed baseline unchanged and firmware inputs unchanged. The original installed disk and its writable child remain available. The separate post-reboot Calc file comparison remains open.
 
 Preview6 at local source `14dbd4ea26a03bc199ae93d605b2d3f6317b4960` passed all 114 tests, deterministic packaging and Debian package inspection in the offline guest. The host report confirms QEMU stopped. `artifacts/overlay-check-fc1c0dc44fe0e3ed236346f26dc98b65/` retains the logs, frozen source and 9,772-byte `windows12-desktop_0.1.0~preview6_all.deb`. The source archive SHA-256 is `ddcb2b0e6dbdf7061d67505b3f2a36991a2460b0653ffc547dc641a9edfe5a7c`. The package SHA-256 is `3991dfa12664a39fa2ba57d99dd734c37a3dec4236cff7b0fa64c86a40265671` and passed `sha256sum --check desktop-SHA256SUMS`.
 
-The approved KVM execution path can bind loopback and reach Debian's trixie `InRelease` endpoint. The next full-build run uses `nice -n 19 ionice -c 3 taskset -c 8-11 python3 -Bu scripts/build-vm.py --fresh-run preview6 --accelerator kvm --cpu-profile host --vcpus 4`. Verify the new ISO, audit its content, and test actual installed first-login behavior. The package preflight covers the seed for the Welcome Center and shortcuts.
+The approved KVM execution path bound loopback and reached Debian's trixie `InRelease` endpoint. The full build used `nice -n 19 ionice -c 3 taskset -c 8-11 python3 -Bu scripts/build-vm.py --fresh-run preview6 --accelerator kvm --cpu-profile host --vcpus 4`. The package preflight covered the seed for the Welcome Center and shortcuts.
 
 ## Paused at user request — 2026-11-29
 

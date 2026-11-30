@@ -1,6 +1,6 @@
 # Install Windows12 in a virtual machine
 
-Use the Debian amd64 preview ISO and a new virtual disk. Preview5 passed offline Calamares installation at 3 GiB under KVM Secure Boot and launched installed Plasma Wayland at 2 GiB. The earlier `clockfix-003` image passed offline Calamares and installed Plasma under both SeaBIOS and normal OVMF UEFI. [Preview5 provenance](../HANDOFF.md#preview5-iso-export-and-audit--2026-11-29) · [Earlier VM checks](../HANDOFF.md#daily-drive-validation--2026-11-20)
+Use the Debian amd64 preview ISO and a new virtual disk. Preview6 passed offline Calamares installation at 3 GiB under KVM Secure Boot and launched installed Plasma Wayland at 2 GiB. The earlier `clockfix-003` image passed offline Calamares and installed Plasma under both SeaBIOS and normal OVMF UEFI. [Preview6 provenance](../HANDOFF.md#preview6-iso-export-and-audit--2026-11-29) · [Earlier VM checks](../HANDOFF.md#daily-drive-validation--2026-11-20)
 
 ## Verify the image
 
@@ -10,14 +10,20 @@ Keep `windows12-amd64-preview.iso` and its matching `SHA256SUMS` from the same b
 sha256sum --check SHA256SUMS
 ```
 
-Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches the project record. Preview5 has SHA-256 `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84`. The retained `clockfix-003` ISO has SHA-256 `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54`. [Clockfix-003 export and content audit](../HANDOFF.md#restart-checkpoint--2026-11-20)
+Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches the build you chose.
+
+| Build | ISO SHA-256 |
+| --- | --- |
+| Preview6 | `0b38418dc9ac174970205fcbbd30e5d8fa57a243c1001d08e5e6ac3209aedb01` |
+| Preview5 | `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84` |
+| `clockfix-003` | `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54` |
 
 ## Create the VM
 
 | Setting | Value |
 | --- | --- |
 | Guest type | Debian 13, x86-64 |
-| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview5 also passed installation at 3 GiB and limited installed desktop checks at 2 GiB, under KVM. |
+| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview6 also passed installation at 3 GiB and limited installed desktop checks at 2 GiB, under KVM. |
 | Storage | One new 20 GiB or larger virtual disk. Use 32 GiB if you plan to keep local documents or add applications. The tests used a qcow2 image attached as a VirtIO block disk. |
 | Display and pointer | 2D VirtIO VGA and a virtual USB tablet |
 | Network | One VirtIO Ethernet adapter in NAT mode for browsing and updates. You can leave it disconnected during installation. |
@@ -27,9 +33,9 @@ Choose the profile verified for your image and keep it for subsequent boots.
 
 | Firmware | QEMU configuration | Verified evidence |
 | --- | --- | --- |
-| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview5 reached the BIOS boot menu. |
+| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview6 reached the BIOS boot menu under TCG. |
 | UEFI | Plain OVMF, `q35`, KVM with host CPU, SMM off, persistent VM-specific NVRAM | `clockfix-003` install, disk boot, Plasma login and Calc. |
-| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview5 install and ISO-free Plasma login with Secure Boot and kernel integrity lockdown. |
+| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview6 install and ISO-free Plasma login with Secure Boot and kernel integrity lockdown. |
 
 Keep the VM limited to its own disk and optical drive. For a lab run that needs recorded screenshots and logs, use the project's contained test tools. [Desktop harness](DESKTOP_TEST.md)
 
