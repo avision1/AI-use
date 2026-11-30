@@ -1,5 +1,11 @@
 # Stable tasks
 
+## Preview6 verification — 2026-11-29
+
+- W12-023: Passed 114 offline guest checks, deterministic desktop packaging and checksum verification. Guest shutdown confirmed.
+- W12-005: Build Preview6 in the contained KVM guest, compare the exported desktop package to the offline preflight, and verify the ISO checksum, content and boot menu.
+- W12-018: Verify Preview6 first-login behavior on a fresh installed account and complete the Preview5 post-reboot file comparison. [Evidence and next command](HANDOFF.md#preview6-offline-package-verification--2026-11-29)
+
 ## Preview5 acceptance — 2026-11-29
 
 - W12-005: Full checksum, content audit, BIOS menu capture, Secure Boot Calamares, ISO-free Wayland login and offline guide workflows passed on Preview5.

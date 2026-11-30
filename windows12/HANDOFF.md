@@ -1,5 +1,13 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview6 offline package verification — 2026-11-29
+
+The Preview5 installed review stopped at the operator's request. Its result records QEMU exit 0, the sealed baseline unchanged and firmware inputs unchanged. The original installed disk and its writable child remain available. The separate post-reboot Calc file comparison remains open.
+
+Preview6 at local source `14dbd4ea26a03bc199ae93d605b2d3f6317b4960` passed all 114 tests, deterministic packaging and Debian package inspection in the offline guest. The host report confirms QEMU stopped. `artifacts/overlay-check-fc1c0dc44fe0e3ed236346f26dc98b65/` retains the logs, frozen source and 9,772-byte `windows12-desktop_0.1.0~preview6_all.deb`. The source archive SHA-256 is `ddcb2b0e6dbdf7061d67505b3f2a36991a2460b0653ffc547dc641a9edfe5a7c`. The package SHA-256 is `3991dfa12664a39fa2ba57d99dd734c37a3dec4236cff7b0fa64c86a40265671` and passed `sha256sum --check desktop-SHA256SUMS`.
+
+The approved KVM execution path can bind loopback and reach Debian's trixie `InRelease` endpoint. The next full-build run uses `nice -n 19 ionice -c 3 taskset -c 8-11 python3 -Bu scripts/build-vm.py --fresh-run preview6 --accelerator kvm --cpu-profile host --vcpus 4`. Verify the new ISO, audit its content, and test actual installed first-login behavior. The package preflight covers the seed for the Welcome Center and shortcuts.
+
 ## Paused at user request — 2026-11-29
 
 Preview5 ISO is verified and available at `artifacts/vm-build-preview5-retry/windows12-amd64-preview.iso`. Its 3 GiB Secure Boot installation completed, and its ISO-free 2 GiB KVM child logged into Wayland. The child recorded 15.9 seconds from kernel start to the graphical target, 595 MiB available memory with Konsole open and Welcome Center dismissed, and 96–98% idle CPU. Both offline guides opened. Dolphin tiled using Win+Left, and Calc saved and reopened `Efficiency-check.ods` with a result of 42. The QMP trace records a guest-initiated reset. The separate post-reboot file comparison was paused.

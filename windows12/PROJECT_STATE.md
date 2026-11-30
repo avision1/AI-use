@@ -1,5 +1,9 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Preview6 desktop package verified — 2026-11-29
+
+The offline guest passed all 114 checks and shut down. It exported a checksum-verified `0.1.0~preview6` desktop package with the new-account Welcome Center and keyboard shortcut defaults. Preview5 remains the current audited ISO while the Preview6 image and installed first-login gates are pending. The approved execution path provides KVM, loopback and Debian repository access. [Package evidence and build command](HANDOFF.md#preview6-offline-package-verification--2026-11-29)
+
 ## Preview5 built and installed — 2026-11-29
 
 KVM on the approved execution path produced an audited Preview5 ISO and a verified desktop package. KVM Secure Boot Calamares completed at 3 GiB, and the ISO-free disk boot reached Plasma Wayland with 2 GiB. Secure Boot enforcement was checked in both guests. The installed desktop opened the offline Guide and Windows Applications pages and tiled Dolphin with its standard shortcut. Preview5 has a BIOS menu capture. Target devices and a matched installed performance comparison remain separate. [Build and install evidence](HANDOFF.md#preview5-iso-export-and-audit--2026-11-29)
