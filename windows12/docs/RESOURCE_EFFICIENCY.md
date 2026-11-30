@@ -54,3 +54,13 @@ sudo du -x -B1 -s /var/lib/apt/lists /var/cache/apt/archives
 Record startup steps on the critical chain and measure available memory and swap at login, after two minutes, and after ten minutes. Use per-process PSS when attributing shared libraries to applications. Keep disk scans outside the idle window. Compare actual filesystem usage with `df` and guest disk I/O with `/proc/diskstats`. A qcow2 file's length also includes virtual disk allocation history and container metadata.
 
 Compare Baloo scans with a representative document tree before changing indexing defaults. Test Wi-Fi and cellular access, accessibility, printer discovery, an ordinary browser and LibreOffice workflow, and Discover security updates before changing background services. Use the same image digest and repeatability checks for each result.
+
+## Preview7 resource experiments
+
+The disposable Preview6 child used 7,824,039,936 bytes on ext4 before the browser experiment and 7,515,639,808 bytes after APT removed only Firefox ESR. Chromium became the system browser and opened the local Guide and the Word app window. The lab was offline. The fresh build still needs an ISO size measurement and a manifest check for the browser and office changes.
+
+The 2 GiB guest activated LZ4 compressed swap with a 967 MiB virtual device. A bounded synthetic page-out experiment recorded 514,150,400 stored bytes and 145,584,128 bytes of allocated zram memory, with a successful page readback. This sample measures the behavior of those pages. It does not measure idle RAM savings or app responsiveness under pressure. Check the generator on first live and installed boot and run the browser and office workload while recording memory pressure. [Debian zram generator configuration](https://manpages.debian.org/trixie/systemd-zram-generator/zram-generator.conf.5.en.html)
+
+A 107-file, 36.47 MB fixture from the authenticated Preview6 SquashFS compared compression with identical decoded file hashes. Relative to XZ at 128 KiB, XZ with x86 BCJ at 256 KiB was 2.28% smaller and raised small-file p95 from 7.21 to 10.56 ms. Zstd at 256 KiB, level 19, was 6.09% larger and reduced median sequential userspace decode from 0.480 to 0.039 seconds. The warm fixture shortlists profiles for a matched live boot and installer test. Preview7 keeps XZ. The raw report is `.work/preview6-compression/result.json`.
+
+Use the [desktop benchmark protocol](DESKTOP_BENCHMARK.md) for peer comparisons and report results by metric and by edition.

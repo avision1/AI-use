@@ -305,6 +305,8 @@ class DesktopAssetTests(unittest.TestCase):
             self.assertTrue((IMAGE / reference.lstrip("/")).is_file(), reference)
         for app in re.findall(r'applications:(windows12-[^"\s]+)', source):
             self.assertTrue((IMAGE / "usr/share/applications" / app).is_file(), app)
+        self.assertIn("applications:libreoffice-startcenter.desktop", source)
+        self.assertNotIn("applications:windows12-office.desktop", source)
 
 
 class WelcomeLauncherTests(unittest.TestCase):

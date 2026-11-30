@@ -25,8 +25,9 @@ TOOLS = ROOT / '.work/builder/iso-tools'
 PREFIX = '__W12_AUDIT_ROOT__'
 CORE_PACKAGES = (
     'plasma-desktop', 'plasma-workspace', 'sddm', 'dolphin', 'plasma-discover',
-    'calamares', 'calamares-settings-debian', 'chromium', 'firefox-esr',
+    'calamares', 'calamares-settings-debian', 'chromium',
     'libreoffice-writer', 'libreoffice-calc', 'libreoffice-impress',
+    'libreoffice-draw', 'libreoffice-math',
     'network-manager', 'plasma-nm', 'python3', 'xdg-utils', 'linux-image-amd64',
     'util-linux-extra',  # Debian 13 provider of Calamares' hwclock command.
 )
@@ -367,7 +368,10 @@ def audit(args, iso, output, result):
     if len(records) != 1 or records[0].get('Status') != 'install ok installed' or records[0].get('Version') != version:
         raise ValueError('Overlay package missing, not installed, ambiguous, or wrong version')
     core_versions = {}
-    for package in CORE_PACKAGES:
+    required_packages = CORE_PACKAGES
+    if '/usr/lib/systemd/zram-generator.conf.d/60-windows12.conf' in overlay:
+        required_packages += ('systemd-zram-generator',)
+    for package in required_packages:
         candidates = package_records.get(package, [])
         if (len(candidates) != 1 or candidates[0].get('Status') != 'install ok installed'
                 or not candidates[0].get('Version')):

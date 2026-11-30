@@ -1,5 +1,15 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview7 resource and desktop candidate — 2026-11-29
+
+An installed 2 GiB Preview6 child verified the browser change. APT removed only Firefox ESR, reducing used ext4 space by 308,400,128 bytes. Chromium became the system browser, the offline Guide opened, and Word opened a Chromium app window that reported the expected offline state. The same child activated a 967 MiB LZ4 zram device. During a synthetic page-out check, zram held 514,150,400 logical bytes in 145,584,128 bytes of allocated memory, and the test page read back correctly. The child shut down with the sealed baseline unchanged. See `artifacts/efficiency-preview6-reference-001/` for the transcript and captures.
+
+Preview7 uses Chromium by default and keeps Firefox ESR available through Discover. It selects Writer, Calc, Impress, Draw, Math, Python scripting and existing document font fallbacks directly. LibreOffice Base and Java-dependent extensions remain available separately. It supplies a bounded zram policy for systems under memory pressure. The fresh-profile panel now leads to offline LibreOffice from the taskbar, Microsoft 365 remains in the menu, and the compact first-step Guide requires fewer scrolls. The candidate uses the same XZ compression until a matched live-media comparison can measure the tradeoff.
+
+The `preview7` KVM builder passed 114 source tests and exported the deterministic Preview7 desktop package. Its active log is `.work/build-preview7.log`. The storage monitor uses a 57 GB guard, and the checksum, content audit and BIOS capture queue waits for the runner lock and successful build marker. The finished ISO and installed Preview7 runtime gates are pending. Before this run, verified cleanup reclaimed 24,173,883,392 allocated bytes from the completed Preview6 builder and superseded interrupted Preview5 builder. Their output evidence and frozen sources remain, along with the installed baselines.
+
+The seven-peer [desktop benchmark](docs/DESKTOP_BENCHMARK.md) defines the common workload and outcome thresholds. The signed Debian 13.8 KDE checksum passed the Debian CD key verification. The benchmark images and matched usability and runtime trials are pending.
+
 ## Preview6 ISO export and audit — 2026-11-29
 
 The four-vCPU KVM builder `preview6` exited 0 and stopped. All 114 guest checks passed, and the exported desktop package matched the offline package byte for byte. The builder and preflight archives have the same 63 files, content and executable flags. Their tar metadata differs because the builder retains the checkout modes. The builder source archive SHA-256 is `5163e59e6911e27ddba4ee147f678c73cd4d063e5ea97ca39fcfe85b8480b685`.

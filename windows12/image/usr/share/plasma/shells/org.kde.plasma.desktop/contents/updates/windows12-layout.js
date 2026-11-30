@@ -26,7 +26,7 @@ tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:chromium.desktop",
-    "applications:windows12-office.desktop",
+    "applications:libreoffice-startcenter.desktop",
     "applications:org.kde.discover.desktop",
     "applications:windows12-welcome.desktop"
 ]);

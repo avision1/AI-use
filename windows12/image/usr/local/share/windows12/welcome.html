@@ -1,11 +1,44 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'"><title>Windows12 Guide</title>
-<style>*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:#eef2f8;color:#172438;font:18px/1.65 system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:clamp(24px,5vw,64px) clamp(16px,3vw,28px)}header{background:#102944;color:white;padding:clamp(22px,4vw,42px);border-radius:20px}h1{font-size:clamp(32px,6vw,48px);line-height:1.15;margin:8px 0 16px}h2{line-height:1.25;margin-top:42px}h3{margin:0}p{max-width:75ch}small{font-size:15px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px}.card{background:white;padding:24px;border-radius:12px;border:1px solid #d1dbea}a{color:#175c9b;text-underline-offset:3px}header a{color:#c9eaff}a:focus-visible,[tabindex]:focus-visible{outline:3px solid #175c9b;outline-offset:5px}nav ul{display:flex;flex-wrap:wrap;gap:10px 24px;padding-left:20px}.table-scroll{overflow-x:auto;border:1px solid #d1dbea;border-radius:12px}caption{text-align:left;padding:16px;font-weight:600}tbody th{font-weight:500;width:32%}@media(max-width:560px){th,td{padding:12px}table{min-width:480px}.table-hint{font-size:15px}}kbd{background:white;border:1px solid #c8d1df;border-radius:4px;padding:1px 7px;font-size:15px}table{width:100%;border-collapse:collapse;background:white}th,td{padding:16px;text-align:left;border-bottom:1px solid #d1dbea;vertical-align:top}.tag{font:14px system-ui;text-transform:uppercase;letter-spacing:2px}footer{margin-top:48px;font-size:15px;color:#4c6076}</style>
-<main><header><div class="tag">Independent Linux distribution · development preview</div><h1>Windows12 Guide</h1><p>Windows12 is this project's working name for a Debian KDE desktop. It is independent of Microsoft. This preview combines a familiar taskbar, searchable application menu and everyday tools. Open Windows12 Guide from the taskbar or application menu to return to this offline page.</p><small>Read the compatibility notes before relying on a Windows application.</small></header>
+<style>
+* { box-sizing: border-box; }
+html { scroll-padding-top: 20px; }
+body { margin: 0; background: #eef2f8; color: #172438; font: 18px/1.5 system-ui, sans-serif; }
+main { max-width: 1050px; margin: auto; padding: clamp(16px, 2.5vw, 28px) clamp(16px, 3vw, 28px); }
+header { background: #102944; color: white; padding: clamp(16px, 2.4vw, 26px); border-radius: 16px; }
+header p, .card p { margin: 8px 0 0; }
+h1 { font-size: clamp(30px, 4vw, 42px); line-height: 1.15; margin: 0; }
+h2 { line-height: 1.25; margin-top: 32px; }
+h3 { margin: 0; }
+p { max-width: 75ch; }
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 242px), 1fr));
+    gap: 14px;
+}
+.card { background: white; padding: 16px; border-radius: 12px; border: 1px solid #d1dbea; }
+a { color: #175c9b; text-underline-offset: 3px; }
+a:focus-visible, [tabindex]:focus-visible { outline: 3px solid #175c9b; outline-offset: 5px; }
+nav ul { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 22px; padding: 0; list-style: none; }
+#first-steps { margin: 0 0 12px; }
+.table-scroll { overflow-x: auto; border: 1px solid #d1dbea; border-radius: 12px; }
+caption { text-align: left; padding: 16px; font-weight: 600; }
+tbody th { font-weight: 500; width: 32%; }
+kbd { background: white; border: 1px solid #c8d1df; border-radius: 4px; padding: 1px 7px; font-size: 15px; }
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 16px; text-align: left; border-bottom: 1px solid #d1dbea; vertical-align: top; }
+footer { margin-top: 40px; font-size: 15px; color: #4c6076; }
+@media (max-width: 560px) {
+    th, td { padding: 12px; }
+    table { min-width: 480px; }
+    .table-hint { font-size: 15px; }
+}
+</style>
+<main><header><h1>Windows12 Guide</h1><p>This Linux preview uses Debian and KDE Plasma and is independent of Microsoft. Open this offline guide from the taskbar or application menu.</p></header>
 <nav aria-label="On this page"><ul><li><a href="#first-steps">First steps</a></li><li><a href="#compatibility">Compatibility</a></li><li><a href="#shortcuts">Shortcuts</a></li><li><a href="#installation">Trying the system</a></li></ul></nav>
-<h2 id="first-steps">Start with what you know</h2><div class="cards"><section class="card"><h3>Your desktop</h3><p>Open the bottom-left application menu to search for apps. Dolphin is your file manager; Discover is your software center. Double-click to open files. Find browser downloads in the Downloads folder. In Dolphin, press <kbd>Ctrl</kbd> + <kbd>L</kbd> to enter a folder path.</p></section><section class="card"><h3>Your documents</h3><p>Open Microsoft 365 (web) from the menu for online Office. Use LibreOffice for offline documents. They have different features and formatting behavior.</p></section><section class="card"><h3>Your settings</h3><p>Open System Settings for displays, Wi-Fi, sound, printers and accessibility. Use Discover to install software and apply updates. Hardware support depends on available Linux drivers.</p></section></div>
-<p>For a ribbon-style toolbar in LibreOffice, choose <strong>View → User Interface → Tabbed</strong>. <strong>Tabbed Compact</strong> uses less vertical space on smaller screens.</p>
-<h2 id="compatibility">Office, with clear expectations</h2><p>The menu provides browser launchers for Word, Excel, PowerPoint, Outlook, OneDrive and Teams. They open the official Microsoft websites. Chromium provides a separate app-style window; Firefox opens a normal browser window. Login, internet access, account type and Microsoft's service terms apply. The launcher never asks for or stores your password.</p><p><a href="https://www.microsoft365.com/">Open Microsoft 365</a> · <a href="https://outlook.office.com/mail/">Open Outlook</a> · <a href="https://onedrive.live.com/">Open OneDrive</a></p>
+<h2 id="first-steps">First steps</h2><div class="cards"><section class="card"><h3>Files and apps</h3><p>Search for apps in the bottom-left menu. Double-click files in Dolphin. Press <kbd>Ctrl</kbd> + <kbd>L</kbd> to enter a folder path. Browser downloads go to Downloads.</p></section><section class="card"><h3>Documents</h3><p>Open LibreOffice from the taskbar to edit documents offline. Find Microsoft 365 (web) in the application menu for online Office.</p></section><section class="card"><h3>Settings and updates</h3><p>Open System Settings for displays, Wi-Fi, sound, printers and accessibility. Use Discover to install apps and apply updates.</p></section></div>
+<p>For a ribbon-style toolbar in LibreOffice, choose <strong>View → User Interface → Tabbed</strong>. <strong>Tabbed Compact</strong> uses less vertical space on smaller screens. LibreOffice Base is available separately for database work.</p>
+<h2 id="compatibility">Office, with clear expectations</h2><p>The menu provides browser launchers for Word, Excel, PowerPoint, Outlook, OneDrive and Teams. They open the official Microsoft websites in an app-style Chromium window. Chromium is the default browser. To add Firefox ESR, search for it in Discover. When no Chromium-family browser is available, the launchers can open a normal Firefox window. Login, internet access, account type and Microsoft's service terms apply. Sign in on the Microsoft website.</p><p><a href="https://www.microsoft365.com/">Open Microsoft 365</a> · <a href="https://outlook.office.com/mail/">Open Outlook</a> · <a href="https://onedrive.live.com/">Open OneDrive</a></p>
 <p class="table-hint" id="compatibility-hint">On a small screen or at high zoom, scroll the table sideways. Keyboard users can focus the table and use the arrow keys.</p>
 <div class="table-scroll" role="region" aria-label="Application compatibility" aria-describedby="compatibility-hint" tabindex="0"><table><caption>Compatibility in this development preview</caption><thead><tr><th scope="col">Workflow</th><th scope="col">What to expect</th></tr></thead><tbody><tr><th scope="row">Common document editing</th><td>Office web: partial desktop Office functionality. LibreOffice: offline alternative; complex formatting can change.</td></tr><tr><th scope="row">Excel VBA and desktop add-ins</th><td>Not provided by these web launchers. Excel web cannot run or edit VBA macros.</td></tr><tr><th scope="row">OneDrive files</th><td>Web access only. Windows Files On-Demand and automatic folder synchronization are not implemented.</td></tr><tr><th scope="row">Windows .exe / .msi apps</th><td>No universal compatibility. Open Windows Applications from the menu for optional Bottles setup guidance or an installed Bottles runtime. No Windows application has yet been validated for this preview.</td></tr><tr><th scope="row">Games and Windows drivers</th><td>No promise of anti-cheat, driver, DirectX or game compatibility. Windows kernel drivers cannot be installed as Linux drivers.</td></tr><tr><th scope="row">BitLocker, Windows Hello and Active Directory</th><td>Windows feature parity is not implemented. Do not migrate an encrypted installation or managed work device based on this preview.</td></tr></tbody></table></div>
 <h2 id="shortcuts">Useful shortcuts</h2>
@@ -21,5 +54,5 @@
 <li><kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> opens region recording in Spectacle.</li>
 <li><kbd>Alt</kbd> + <kbd>Tab</kbd> switches windows.</li>
 </ul>
-<h2 id="installation">Try it before installing</h2><p>Live mode lets you explore without an installation. The Debian installer is available from the live desktop. This project's installer and recovery path must pass disposable virtual-machine tests before a release is recommended. No physical installation has been tested.</p>
+<h2 id="installation">Try it before installing</h2><p>Live mode lets you explore without an installation. Open Install Debian from the live desktop to start the installer. The project has tested installation and reboot in virtual machines, including Secure Boot. Physical hardware verification is still pending.</p>
 <footer>This help page works offline. External services require a network connection. The project does not redistribute Microsoft Office or grant a Windows/Microsoft 365 license. Microsoft product names identify their respective services. See the source repository's compatibility and validation documents for current evidence.</footer></main></html>
