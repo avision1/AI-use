@@ -1,0 +1,3 @@
+Package: konqueror fonts-noto-extra fonts-noto-cjk-extra fonts-noto-ui-extra plasma-vault
+Pin: version *
+Pin-Priority: -1

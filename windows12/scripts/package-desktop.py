@@ -9,11 +9,14 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.0~preview7'
+VERSION = '0.1.0~preview10'
 CONFFILES = b'''/etc/skel/.config/kdeglobals
 /etc/skel/.config/kglobalshortcutsrc
 /etc/skel/.config/kwinrc
+/etc/skel/.config/mimeapps.list
 /etc/skel/.config/plasma-welcomerc
+/etc/skel/.config/windows12-desktoprc
+/etc/skel/.local/share/plasma-systemmonitor/history.page
 '''
 CONTROL = f'''Package: windows12-desktop
 Version: {VERSION}

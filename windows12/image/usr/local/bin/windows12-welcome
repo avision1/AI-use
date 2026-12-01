@@ -5,21 +5,30 @@ import os
 import shutil
 import sys
 
+from windows12_launcher_feedback import fail
+
 
 def main():
+    desktop_entry = sys.argv[1:] == ["--desktop-entry"]
     page = Path("/usr/local/share/windows12/welcome.html")
     opener = shutil.which("xdg-open")
     if not page.is_file() or not opener:
-        print("Windows12 help or xdg-open is missing.", file=sys.stderr)
-        return 1
+        return fail(
+            "Windows12 help or xdg-open is missing.",
+            desktop_entry,
+            "The offline Guide could not open. Check that a browser and the Windows12 desktop package are installed.",
+        )
     if os.geteuid() == 0:
         print("Open Welcome from your regular desktop user account.", file=sys.stderr)
         return 1
     try:
         os.execv(opener, [opener, page.as_uri()])
     except OSError as exc:
-        print(f"Unable to open Welcome: {exc}", file=sys.stderr)
-        return 1
+        return fail(
+            f"Unable to open Welcome: {exc}",
+            desktop_entry,
+            "The offline Guide could not open. Open your browser and go to file:///usr/local/share/windows12/welcome.html.",
+        )
 
 
 if __name__ == "__main__":

@@ -1,7 +1,16 @@
+[kwin]
+Overview=Meta+W\tMeta+Tab,Meta+W,Toggle Overview
+
 [services][org.kde.krunner.desktop]
 _launch=Alt+Space\tAlt+F2\tSearch\tMeta+R
 
+[services][org.kde.plasma-systemmonitor.desktop]
+_launch=Meta+Esc\tCtrl+Shift+Esc
+
 [services][org.kde.spectacle.desktop]
+# Print opens Spectacle. Win+Shift+S starts a rectangular capture.
+_launch=Print
+RectangularRegionScreenShot=Meta+Shift+Print\tMeta+Shift+S
 # Keep region recording on its stock shifted shortcut.
 RecordRegion=Meta+Shift+R
 

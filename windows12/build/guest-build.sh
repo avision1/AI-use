@@ -87,8 +87,14 @@ lb config --cache false --mode debian --distribution trixie --architectures amd6
  --mirror-bootstrap http://deb.debian.org/debian \
  --mirror-chroot http://deb.debian.org/debian \
  --mirror-binary http://deb.debian.org/debian
-mkdir -p config/rootfs config/package-lists config/includes.chroot config/hooks/live config/packages.chroot
+mkdir -p config/rootfs config/archives config/package-lists config/includes.chroot config/hooks/live config/packages.chroot
 cp "$package" config/packages.chroot/
+# Trixie's Ark extraction dependencies recommend GCC or another C compiler.
+# Keep the archive backends and dpkg-dev. live-build removes this chroot-only pin.
+cp /root/windows12-checks/build/windows12-toolchain.pref.chroot config/archives/
+# Keep Chromium and regular/bold Noto CJK and UI fonts. Leave the second
+# browser, extra font weights and Plasma Vault available from Debian.
+cp /root/windows12-checks/build/windows12-optional.pref.chroot config/archives/
 # APT can regenerate these source-only caches from the existing repository
 # configuration. Keep the binary package lists and AppStream metadata.
 cat > config/rootfs/excludes <<'ROOTFS_EXCLUDES'
@@ -125,6 +131,9 @@ fonts-linuxlibertine
 fonts-liberation-sans-narrow
 fonts-sil-gentium-basic
 fonts-noto-core
+fonts-noto-cjk
+fonts-noto-mono
+fonts-noto-ui-core
 fonts-noto-color-emoji
 sddm
 calamares
@@ -146,6 +155,7 @@ konsole
 flatpak
 plasma-discover
 plasma-discover-backend-flatpak
+plasma-systemmonitor
 desktop-file-utils
 xdg-utils
 PKGS

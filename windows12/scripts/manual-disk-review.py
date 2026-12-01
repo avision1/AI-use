@@ -7,6 +7,7 @@ evidence must be reviewed separately; automatic verification flags stay false.
 """
 import argparse
 import errno
+import json
 import math
 import os
 from pathlib import Path
@@ -51,7 +52,26 @@ def tools(video):
     return paths
 
 
-def manual_source(value):
+def shutdown_during_qmp_timeout(report, prior):
+    if report.get('outcome') != 'failed' or report.get('error') != 'QMP response timed out':
+        return None
+    raw, seal = read_evidence(prior / 'qmp-events.jsonl', json_record=False)
+    events = [json.loads(line, object_pairs_hook=DESKTOP['unique_object']) for line in raw.splitlines()]
+    if not events or not isinstance(events[-1], dict):
+        return None
+    final = events[-1]
+    data = final.get('data', {})
+    stamp = final.get('timestamp', {})
+    if (final.get('event') != 'SHUTDOWN' or not isinstance(data, dict)
+            or data.get('guest') is not True or data.get('reason') not in ('guest-shutdown', 'guest-reset')
+            or not isinstance(stamp, dict) or type(stamp.get('seconds')) is not int
+            or type(stamp.get('microseconds')) is not int or not 0 <= stamp['microseconds'] < 1000000):
+        return None
+    shutdown = stamp['seconds'] + stamp['microseconds'] / 1000000
+    return seal if report['started_unix'] <= shutdown <= report['finished_unix'] else None
+
+
+def manual_source(value, *, recover_guest_shutdown=False):
     """Validate a clean stopped live run; no D-I success record is manufactured."""
     result_path = strict_path(value)
     report, result_provenance = read_evidence(result_path)
@@ -75,16 +95,18 @@ def manual_source(value):
             or report['cpu_profile'] not in DESKTOP['CPU_PROFILES']
             or report['video'] not in DESKTOP['VIDEO_PROFILES']):
         raise ValueError('Only the fixed live-harness profiles are eligible')
-    if (report.get('outcome') not in ('operator-stopped', 'guest-exited')
-            or type(report.get('qemu_returncode')) is not int or report['qemu_returncode'] != 0
-            or any(key in report for key in ('error', 'cleanup_error', 'qmp_close_error', 'baseline_error', 'firmware_error'))
-            or any(report.get(key) is not False for key in ('boot_verified', 'login_verified', 'install_verified', 'workflows_verified'))):
-        raise ValueError('Prior live run did not complete cleanly without certification')
     for key in ('started_unix', 'finished_unix'):
         if type(report.get(key)) not in (int, float) or not math.isfinite(report[key]) or report[key] <= 0:
             raise ValueError('Prior live timestamps are missing or invalid')
     if report['finished_unix'] < report['started_unix']:
         raise ValueError('Prior live finish precedes startup')
+    shutdown_evidence = shutdown_during_qmp_timeout(report, prior) if recover_guest_shutdown else None
+    clean = report.get('outcome') in ('operator-stopped', 'guest-exited') and 'error' not in report
+    if (not (clean or shutdown_evidence)
+            or type(report.get('qemu_returncode')) is not int or report['qemu_returncode'] != 0
+            or any(key in report for key in ('cleanup_error', 'qmp_close_error', 'baseline_error', 'firmware_error'))
+            or any(report.get(key) is not False for key in ('boot_verified', 'login_verified', 'install_verified', 'workflows_verified'))):
+        raise ValueError('Prior live run did not complete cleanly without certification')
     if type(report['timeout_seconds']) is not int or not 1 <= report['timeout_seconds'] <= 7200:
         raise ValueError('Prior live deadline is invalid')
     if type(report['iso']) is not str or type(report['disposable_disk']) is not str:
@@ -112,6 +134,8 @@ def manual_source(value):
         raise ValueError('Prior live ISO no longer matches its recorded hash')
     firmware_source = manual_uefi_source(report, run, prior)
     baseline = file_snapshot(disk, 'qcow2')
+    if shutdown_evidence:
+        firmware_source['recovered_guest_shutdown_qmp'] = shutdown_evidence
     return {**firmware_source,'kind': 'manual-live-disk', 'result': result_provenance, 'run': run_provenance,
             'baseline': baseline, 'iso': str(iso), 'iso_sha256': iso_seal['sha256'],
             'iso_snapshot': iso_seal, 'prior_output': str(prior),
@@ -167,6 +191,7 @@ def manual_uefi_source(report, run, prior):
 def review(args):
     network = getattr(args, 'network', 'none')
     allow_reboot = getattr(args, 'allow_reboot', False)
+    measurement_script = getattr(args, 'measurement_script', False)
     if (type(args.timeout) is not int or not 1 <= args.timeout <= 7200
             or type(args.memory) is not int or not 1024 <= args.memory <= 8192
             or args.cpu_profile not in DESKTOP['CPU_PROFILES'] or args.video not in DESKTOP['VIDEO_PROFILES']
@@ -174,12 +199,14 @@ def review(args):
         raise ValueError('Unsupported manual-review deadline, memory or diagnostic profile')
     if network not in ('none', 'user'):
         raise ValueError('Unsupported manual-review network mode')
+    if type(measurement_script) is not bool or (measurement_script and network != 'none'):
+        raise ValueError('Measurement script requires an offline manual installed-disk review')
     with DESKTOP['exclusive_runner']():
         profiles = argparse.Namespace(cpu_profile=args.cpu_profile, video=args.video,
                                       firmware_profile=getattr(args, 'firmware_profile', 'bios'), accelerator=args.accelerator)
         DESKTOP['diagnostic_profiles'](profiles)
         DESKTOP['require_accelerator'](profiles)
-        source = manual_source(args.live_result)
+        source = manual_source(args.live_result, recover_guest_shutdown=getattr(args, 'recover_guest_shutdown', False))
         DESKTOP['require_source_firmware'](profiles, source)
         output = fresh(args.output or ROOT / 'artifacts' / ('manual-disk-review-' + str(time.time_ns())))
         if output.is_relative_to(Path(source['prior_output'])):
@@ -193,11 +220,15 @@ def review(args):
                                          output=output, timeout=args.timeout, memory=args.memory,
                                          cpu_profile=args.cpu_profile, video=args.video,
                                          firmware_profile=profiles.firmware_profile, network=network,
-                                         accelerator=args.accelerator, allow_reboot=allow_reboot)
+                                         accelerator=args.accelerator, allow_reboot=allow_reboot,
+                                         measurement_script=measurement_script)
         try:
             for key in ('result', 'run'):
                 if read_evidence(source[key]['path'])[1] != source[key]:
                     raise ValueError('Prior manual provenance changed before launch')
+            if (shutdown := source.get('recovered_guest_shutdown_qmp')) and read_evidence(
+                    shutdown['path'], json_record=False)[1] != shutdown:
+                raise ValueError('Prior QMP shutdown evidence changed before launch')
             return DESKTOP['launch'](launch_args, Path(source['iso']), qemu, qimg, firmware, datadir, output, source)
         except BaseException as error:
             if not (output / 'result.json').exists():
@@ -222,6 +253,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live-result', type=Path, required=True, help='Clean stopped desktop-test result.json with its new disk and matching firmware profile')
     parser.add_argument('--output', type=Path, help='New project-contained review directory')
+    parser.add_argument('--recover-guest-shutdown', action='store_true',
+                        help='Allow a QMP response timeout with a final guest shutdown event and clean QEMU exit')
     parser.add_argument('--timeout', type=int, default=1800)
     parser.add_argument('--memory', type=int, default=4096)
     parser.add_argument('--cpu-profile', choices=DESKTOP['CPU_PROFILES'], default='max')
@@ -232,6 +265,8 @@ def main():
                         help='No networking, or optional user NAT without forwards/shares')
     parser.add_argument('--allow-reboot', action='store_true',
                         help='Allow guest-initiated reboots on the same disposable disk within this session')
+    parser.add_argument('--measurement-script', action='store_true',
+                        help='Expose the built-in measurement script read-only to the offline guest through fw_cfg')
     args = parser.parse_args()
     if not sys.stdin.isatty():
         parser.error('A TTY-backed interactive session is required')

@@ -2,7 +2,7 @@
 
 An independent installable Linux distribution project for everyday Windows-style workflows. The first implementation targets Debian 13 amd64 and KDE Plasma, with a familiar taskbar, file manager, settings, Office web launchers and an offline office alternative. It is not a Microsoft product.
 
-Preview6 is available as a checksum-verified ISO. It passed content audit and completed Calamares under KVM Secure Boot. A 2 GiB VM booted the installed disk into Plasma Wayland and verified the fresh-account Welcome Center and keyboard shortcut defaults. The earlier `clockfix-003` image passed BIOS and plain UEFI installation, with software updates, file recovery, documents and reboot persistence exercised on BIOS. [Preview6 evidence](HANDOFF.md#preview6-iso-export-and-audit--2026-11-29) · [Previous daily-drive checks](HANDOFF.md#daily-drive-validation--2026-11-20)
+Preview10 is available locally as a checksum-verified 2.978 GB ISO. It completed Calamares under KVM Secure Boot and booted the installed Plasma Wayland desktop on 2 GiB of RAM with compressed swap. The live desktop verified Ctrl+Shift+Esc for System Monitor, Win+Tab for Overview, and the new History disk chart during installation. Preview9 verified regional capture into Writer and RAR, ZIP, and 7z extraction. The earlier `clockfix-003` image passed BIOS and plain UEFI installation, with software updates, file recovery, documents and reboot persistence exercised on BIOS. [Current preview evidence](HANDOFF.md#preview9-optimization-restart--2026-11-30) · [Previous daily-drive checks](HANDOFF.md#daily-drive-validation--2026-11-20)
 
 To use the preview in a VM, follow the [installation and first-login guide](docs/VM_QUICKSTART.md).
 

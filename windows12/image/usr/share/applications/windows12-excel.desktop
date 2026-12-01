@@ -2,10 +2,10 @@
 Type=Application
 Name=Excel (web)
 Comment=Official Microsoft web service; requires internet and an eligible account
-Exec=/usr/local/bin/windows12-webapp excel
+Exec=/usr/local/bin/windows12-webapp excel --desktop-entry
 TryExec=/usr/local/bin/windows12-webapp
 Icon=x-office-spreadsheet
 Terminal=false
-Categories=Office;Network;
+Categories=Office;
 StartupNotify=true
 StartupWMClass=windows12-excel

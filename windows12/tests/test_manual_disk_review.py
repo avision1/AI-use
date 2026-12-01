@@ -224,6 +224,32 @@ class ManualDiskReviewTests(unittest.TestCase):
         self.assertNotIn('configuration_audit', source)
         self.assertEqual(source['result']['sha256'], hashlib.sha256(self.result_path.read_bytes()).hexdigest())
 
+    def test_recovery_requires_opt_in_and_final_guest_shutdown_before_clean_exit(self):
+        event = {'event': 'SHUTDOWN', 'timestamp': {'seconds': 1090, 'microseconds': 100},
+                 'data': {'guest': True, 'reason': 'guest-reset'}}
+        events = self.prior / 'qmp-events.jsonl'
+        events.write_text(json.dumps(event) + '\n')
+        self.report.update(outcome='failed', error='QMP response timed out')
+        self.save()
+        self.refuse()
+        recover = self.module['manual_source']
+        source = recover(self.result_path, recover_guest_shutdown=True)
+        self.assertEqual(source['recovered_guest_shutdown_qmp'], self.desktop['read_evidence'](events, False)[1])
+        self.assertEqual(source['prior_outcome'], 'failed')
+        self.assertFalse(source['manual_installation_certified'])
+        for override in ({'timestamp': {'seconds': 999, 'microseconds': 0}},
+                         {'data': {'guest': False, 'reason': 'host-qmp-quit'}},
+                         {'data': {'guest': True, 'reason': 'guest-panic'}}):
+            with self.subTest(override=override):
+                events.write_text(json.dumps({**event, **override}) + '\n')
+                with self.assertRaisesRegex(ValueError, 'did not complete cleanly'):
+                    recover(self.result_path, recover_guest_shutdown=True)
+        events.write_text(json.dumps(event) + '\n')
+        self.report['qemu_returncode'] = 1
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'did not complete cleanly'):
+            recover(self.result_path, recover_guest_shutdown=True)
+
     def test_legacy_accelerator_is_accepted_only_with_exact_tcg_command(self):
         self.run.pop('accelerator')
         self.report.pop('accelerator')
@@ -258,12 +284,13 @@ class ManualDiskReviewTests(unittest.TestCase):
         self.save()
         self.refuse()
 
-    def test_extra_drives_host_shares_and_direct_kernels_are_refused(self):
+    def test_extra_drives_host_shares_direct_kernels_and_fw_cfg_are_refused(self):
         original = list(self.run['command'])
         for extra in (['-drive', 'file=/dev/sda'], ['-virtfs', 'local,path=/,mount_tag=host'],
                       ['-fsdev', 'local,id=host,path=/'], ['-kernel', 'unexpected'],
                       ['-blockdev', json.dumps({'driver': 'file', 'filename': str(self.disk), 'node-name': 'extra'})],
-                      ['-device', 'usb-host,hostbus=1,hostaddr=1']):
+                      ['-device', 'usb-host,hostbus=1,hostaddr=1'],
+                      ['-fw_cfg', 'name=opt/windows12/measure-desktop.py,file=unexpected']):
             with self.subTest(extra=extra):
                 self.run['command'] = original + extra
                 self.save()
@@ -331,6 +358,18 @@ class ManualDiskReviewTests(unittest.TestCase):
         self.refuse()
 
     def test_actual_session_orchestration_uses_child_and_preserves_false_flags(self):
+        self.assert_session_orchestration()
+
+    def test_measurement_script_is_sealed_exposed_and_recorded(self):
+        self.args.measurement_script = True
+        measurement = (PROJECT / 'scripts/measure-desktop.py').read_bytes()
+        fixture = self.root / 'scripts/measure-desktop.py'
+        fixture.parent.mkdir()
+        fixture.write_bytes(measurement)
+        with patch.dict(self.desktop['measurement_script_input'].__globals__, {'ROOT': self.root}):
+            self.assert_session_orchestration(measurement)
+
+    def assert_session_orchestration(self, measurement=None):
         baseline = self.disk.read_bytes()
         process = Mock()
         process.pid = 7654321
@@ -348,6 +387,18 @@ class ManualDiskReviewTests(unittest.TestCase):
             with (self.root / '.work/builder/runner.lock').open('r+') as lock:
                 with self.assertRaises(BlockingIOError):
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if measurement is None:
+                self.assertNotIn('-fw_cfg', command)
+                self.assertNotIn('pass_fds', kwargs)
+            else:
+                (fd,) = kwargs['pass_fds']
+                self.assertEqual(command[-2:], ['-fw_cfg',
+                    f'name=opt/windows12/measure-desktop.py,file=/proc/self/fd/{fd}'])
+                self.assertEqual(os.pread(fd, len(measurement) + 1, 0), measurement)
+                seals = fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL
+                self.assertEqual(fcntl.fcntl(fd, fcntl.F_GET_SEALS), seals)
+                with self.assertRaises(PermissionError):
+                    os.pwrite(fd, b'X', 0)
             return process
         globals_ = self.desktop['launch'].__globals__
         session = Mock()
@@ -368,6 +419,14 @@ class ManualDiskReviewTests(unittest.TestCase):
         for key in self.module['FALSE_FLAGS']:
             self.assertIs(summary[key], False)
         run = json.loads((self.output / 'run.json').read_text())
+        if measurement is None:
+            self.assertNotIn('measurement_script', run)
+            self.assertNotIn('measurement_script', result)
+        else:
+            expected = {'fw_cfg_name': 'opt/windows12/measure-desktop.py', 'bytes': len(measurement),
+                        'sha256': hashlib.sha256(measurement).hexdigest()}
+            self.assertEqual(run['measurement_script'], expected)
+            self.assertEqual(result['measurement_script'], expected)
         self.assertNotIn(str(self.iso), run['command'])
         self.assertIn('-no-reboot', run['command'])
         self.assertFalse(any(arg in run['command'] for arg in ('-kernel', '-initrd', '-append', '-drive', '-netdev')))
@@ -378,6 +437,29 @@ class ManualDiskReviewTests(unittest.TestCase):
         self.assertIsNone(nodes[1]['backing'])
         self.assertEqual(nodes[-1]['backing'], 'baseline')
         self.assertEqual(run['installed_source']['kind'], 'manual-live-disk')
+
+    def test_measurement_script_refuses_nonoffline_or_indirect_input(self):
+        self.args.measurement_script = True
+        self.args.network = 'user'
+        self.refuse()
+
+        self.args.network = 'none'
+        read_script = self.desktop['measurement_script_input']
+        source = {'kind': 'manual-live-disk'}
+        script = self.root / 'scripts/measure-desktop.py'
+        script.parent.mkdir()
+        with patch.dict(read_script.__globals__, {'ROOT': self.root}):
+            with self.assertRaisesRegex(ValueError, 'offline manual installed-disk review'):
+                read_script(self.args, None)
+            script.write_bytes(b'X' * (64 * 1024 + 1))
+            with self.assertRaisesRegex(ValueError, 'size bound'):
+                read_script(self.args, source)
+            script.unlink()
+            indirect = script.with_name('indirect-measurement.py')
+            indirect.write_bytes(b'# parser-only fixture\n')
+            script.symlink_to(indirect)
+            with self.assertRaisesRegex(ValueError, 'Symlinked runtime paths'):
+                read_script(self.args, source)
 
     def test_manual_review_network_and_reboot_are_explicit(self):
         self.args.network = 'tap'

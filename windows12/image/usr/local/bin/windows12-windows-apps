@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import sys
 
+from windows12_launcher_feedback import fail
+
 APP_ID = "com.usebottles.bottles"
 SETUP_PAGE = Path("/usr/local/share/windows12/windows-apps.html")
 
@@ -28,7 +30,8 @@ def bottles_command(find=shutil.which, run=subprocess.run):
 
 
 def main():
-    if len(sys.argv) != 1:
+    desktop_entry = sys.argv[1:] == ["--desktop-entry"]
+    if len(sys.argv) != 1 and not desktop_entry:
         print("Open Windows Applications from the application menu; choose installers inside Bottles.", file=sys.stderr)
         return 2
     if os.geteuid() == 0:
@@ -44,8 +47,12 @@ def main():
             argv = [opener, destination]
         os.execv(argv[0], argv)
     except OSError as error:
-        print("Unable to open Windows Applications: " + str(error), file=sys.stderr)
-        return 1
+        return fail(
+            "Unable to open Windows Applications: " + str(error),
+            desktop_entry,
+            "Windows Applications could not open. If Bottles is installed, open it from the application menu. "
+            "For setup help, visit usebottles.com in your browser.",
+        )
 
 
 if __name__ == "__main__":

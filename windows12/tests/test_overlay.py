@@ -25,12 +25,20 @@ PROJECT = Path(__file__).resolve().parents[1]
 IMAGE = PROJECT / "image"
 WEBAPP = IMAGE / "usr/local/bin/windows12-webapp"
 WELCOME = IMAGE / "usr/local/bin/windows12-welcome"
+WINDOWS_APPS = IMAGE / "usr/local/bin/windows12-windows-apps"
+FEEDBACK = IMAGE / "usr/local/bin/windows12_launcher_feedback.py"
+
+
+def load_launcher(path, name):
+    # Direct execution adds the launcher directory to Python's import path.
+    with patch.object(sys, "path", [str(path.parent), *sys.path]):
+        return runpy.run_path(str(path), run_name=name)
 
 
 class LauncherTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.module = runpy.run_path(str(WEBAPP), run_name="overlay_test_webapp")
+        cls.module = load_launcher(WEBAPP, "overlay_test_webapp")
         cls.command = staticmethod(cls.module["command"])
         cls.main = staticmethod(cls.module["main"])
 
@@ -114,7 +122,7 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(json.loads(stdout.getvalue()), argv)
 
     def test_no_shell_execution_or_disabled_browser_sandbox(self):
-        for script in (WEBAPP, WELCOME):
+        for script in (WEBAPP, WELCOME, WINDOWS_APPS, FEEDBACK):
             source = script.read_text()
             tree = ast.parse(source)
             for node in ast.walk(tree):
@@ -132,8 +140,7 @@ class LauncherTests(unittest.TestCase):
 class WindowsAppsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = IMAGE / "usr/local/bin/windows12-windows-apps"
-        cls.module = runpy.run_path(str(path), run_name="overlay_test_windows_apps")
+        cls.module = load_launcher(WINDOWS_APPS, "overlay_test_windows_apps")
         cls.command = staticmethod(cls.module["bottles_command"])
 
     def test_missing_flatpak_does_not_query_or_install(self):
@@ -213,7 +220,7 @@ class AssetParser(HTMLParser):
 
 class DesktopAssetTests(unittest.TestCase):
     def test_desktop_launchers_match_curated_services_and_local_commands(self):
-        module = runpy.run_path(str(WEBAPP), run_name="overlay_test_assets")
+        module = load_launcher(WEBAPP, "overlay_test_assets")
         services = set()
         entries = sorted((IMAGE / "usr/share/applications").glob("windows12-*.desktop"))
         self.assertEqual(len(entries), len(module["APPS"]) + 2)
@@ -230,18 +237,23 @@ class DesktopAssetTests(unittest.TestCase):
                 executable = IMAGE / argv[0].lstrip("/")
                 self.assertTrue(executable.is_file(), str(executable))
                 self.assertEqual(entry["TryExec"], argv[0])
+                self.assertEqual(argv[-1], "--desktop-entry")
+                argv = argv[:-1]
                 if argv[0] == "/usr/local/bin/windows12-webapp":
+                    self.assertEqual(entry["Categories"], "Office;")
                     self.assertEqual(len(argv), 2)
                     self.assertIn(argv[1], module["APPS"])
                     self.assertNotIn(argv[1], services)
                     services.add(argv[1])
                     self.assertIn("web", entry["Name"].lower())
                 elif path.name == "windows12-windows-apps.desktop":
+                    self.assertEqual(entry["Categories"], "Utility;")
                     self.assertEqual(argv, ["/usr/local/bin/windows12-windows-apps"])
                     self.assertTrue(executable.stat().st_mode & 0o111)
                     self.assertIn("Windows", entry["Name"])
                 else:
                     self.assertEqual(path.name, "windows12-welcome.desktop")
+                    self.assertEqual(entry["Categories"], "Documentation;Utility;")
                     self.assertEqual(argv, ["/usr/local/bin/windows12-welcome"])
         self.assertEqual(services, set(module["APPS"]))
 
@@ -262,12 +274,58 @@ class DesktopAssetTests(unittest.TestCase):
         parser = configparser.ConfigParser(interpolation=None)
         parser.optionxform = str
         parser.read(IMAGE / "etc/skel/.config/kglobalshortcutsrc")
+        self.assertEqual(parser["kwin"]["Overview"], r"Meta+W\tMeta+Tab,Meta+W,Toggle Overview")
         self.assertEqual(
             parser["services][org.kde.krunner.desktop"]["_launch"].split(r"\t"),
             ["Alt+Space", "Alt+F2", "Search", "Meta+R"],
         )
-        self.assertEqual(parser["services][org.kde.spectacle.desktop"]["RecordRegion"], "Meta+Shift+R")
+        spectacle = parser["services][org.kde.spectacle.desktop"]
+        self.assertEqual(spectacle["_launch"], "Print")
+        self.assertEqual(spectacle["RectangularRegionScreenShot"].split(r"\t"), ["Meta+Shift+Print", "Meta+Shift+S"])
+        self.assertEqual(spectacle["RecordRegion"], "Meta+Shift+R")
+        self.assertEqual(
+            parser["services][org.kde.plasma-systemmonitor.desktop"]["_launch"].split(r"\t"),
+            ["Meta+Esc", "Ctrl+Shift+Esc"],
+        )
         self.assertEqual(parser["services][systemsettings.desktop"]["_launch"].split(r"\t"), ["Tools", "Meta+I"])
+
+    def test_fresh_accounts_default_to_chromium(self):
+        mimeapps_path = "/etc/skel/.config/mimeapps.list"
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.read(IMAGE / mimeapps_path.lstrip("/"))
+        self.assertEqual(
+            dict(parser["Default Applications"]),
+            {
+                "text/html": "chromium.desktop;firefox-esr.desktop;",
+                "x-scheme-handler/http": "chromium.desktop;firefox-esr.desktop;",
+                "x-scheme-handler/https": "chromium.desktop;firefox-esr.desktop;",
+            },
+        )
+        packager = runpy.run_path(str(PROJECT / "scripts/package-desktop.py"), run_name="overlay_test_packager")
+        self.assertIn(mimeapps_path.encode(), packager["CONFFILES"].splitlines())
+
+    def test_fresh_history_page_adds_disk_rates_to_stock_charts(self):
+        history_path = "/etc/skel/.local/share/plasma-systemmonitor/history.page"
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.optionxform = str
+        parser.read(IMAGE / history_path.lstrip("/"))
+        face = "Face-Windows12DiskActivity"
+        self.assertEqual(set(parser.sections()), {
+            f"{face}][Appearance", f"{face}][Sensors",
+            f"{face}][org.kde.ksysguard.linechart][General",
+            "page][row-6", "page][row-7", "page][row-7][column-0",
+            "page][row-7][column-0][section-0",
+        })
+        self.assertEqual(parser[f"{face}][Appearance"]["chartFace"], "org.kde.ksysguard.linechart")
+        self.assertEqual(json.loads(parser[f"{face}][Sensors"]["highPrioritySensorIds"]),
+                         ["disk/all/read", "disk/all/write"])
+        self.assertEqual(parser["page][row-7][column-0][section-0"]["face"], face)
+        title = parser["page][row-6"]["Title"]
+        self.assertEqual(title, "Disk Activity")
+        guide = (IMAGE / "usr/local/share/windows12/welcome.html").read_text()
+        self.assertIn(f"<strong>{title}</strong>", guide)
+        packager = runpy.run_path(str(PROJECT / "scripts/package-desktop.py"), run_name="overlay_test_packager")
+        self.assertIn(history_path.encode(), packager["CONFFILES"].splitlines())
 
     def test_welcome_local_assets_and_no_active_scripts(self):
         page = IMAGE / "usr/local/share/windows12/welcome.html"
@@ -301,17 +359,36 @@ class DesktopAssetTests(unittest.TestCase):
                     self.assertTrue(value.startswith("#"), "Wallpaper must not load external resources")
         layout = IMAGE / "usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/windows12-layout.js"
         source = layout.read_text()
+        marker_path = "/etc/skel/.config/windows12-desktoprc"
+        marker = configparser.ConfigParser(interpolation=None)
+        marker.optionxform = str
+        marker.read(IMAGE / marker_path.lstrip("/"))
+        self.assertEqual(dict(marker["Windows12InitialLayout"]), {"State": "pending"})
+        packager = runpy.run_path(str(PROJECT / "scripts/package-desktop.py"), run_name="overlay_test_packager")
+        self.assertIn(marker_path.encode(), packager["CONFFILES"].splitlines())
+        self.assertIn('userDataPath() + "/.config/windows12-desktoprc"', source)
+        self.assertIn('ConfigFile(markerPath, "Windows12InitialLayout")', source)
+        guards = (
+            'if (!fileExists(markerPath))',
+            'if (marker.readEntry("State") !== "pending")',
+            'marker.writeEntry("State", "consumed")',
+        )
+        for guard in guards:
+            self.assertLess(source.index(guard), source.index("panels()"))
+            self.assertLess(source.index(guard), source.index("desktops()"))
         for reference in re.findall(r'file://(/[^"\s]+)', source):
             self.assertTrue((IMAGE / reference.lstrip("/")).is_file(), reference)
         for app in re.findall(r'applications:(windows12-[^"\s]+)', source):
             self.assertTrue((IMAGE / "usr/share/applications" / app).is_file(), app)
+        self.assertIn('applicationExists("chromium.desktop") ? "chromium.desktop" : "firefox-esr.desktop"', source)
+        self.assertIn('"applications:" + browser', source)
         self.assertIn("applications:libreoffice-startcenter.desktop", source)
         self.assertNotIn("applications:windows12-office.desktop", source)
 
 
 class WelcomeLauncherTests(unittest.TestCase):
     def test_root_refused(self):
-        module = runpy.run_path(str(WELCOME), run_name="overlay_test_welcome")
+        module = load_launcher(WELCOME, "overlay_test_welcome")
         main = module["main"]
         page = Mock()
         page.is_file.return_value = True
@@ -320,7 +397,7 @@ class WelcomeLauncherTests(unittest.TestCase):
             execute.assert_not_called()
 
     def test_failed_opener_reports_failure_without_traceback(self):
-        module = runpy.run_path(str(WELCOME), run_name="overlay_test_welcome_exec_error")
+        module = load_launcher(WELCOME, "overlay_test_welcome_exec_error")
         main = module["main"]
         page = Mock()
         page.is_file.return_value = True
@@ -334,13 +411,86 @@ class WelcomeLauncherTests(unittest.TestCase):
     def test_missing_help_or_opener_reports_failure(self):
         for page_exists, opener in ((False, "/usr/bin/xdg-open"), (True, None)):
             with self.subTest(page_exists=page_exists, opener=opener):
-                module = runpy.run_path(str(WELCOME), run_name="overlay_test_welcome_missing")
+                module = load_launcher(WELCOME, "overlay_test_welcome_missing")
                 main = module["main"]
                 page = Mock()
                 page.is_file.return_value = page_exists
                 with patch.dict(main.__globals__, {"Path": Mock(return_value=page)}), patch("shutil.which", return_value=opener), patch("os.execv") as execute, contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(main(), 1)
                     execute.assert_not_called()
+
+
+class LauncherFeedbackTests(unittest.TestCase):
+    def test_only_graphical_desktop_entry_failures_show_a_dialog(self):
+        fail = load_launcher(FEEDBACK, "overlay_test_feedback")["fail"]
+        cases = (
+            (True, 1000, {"WAYLAND_DISPLAY": "wayland-0"}, True, True),
+            (True, 1000, {"DISPLAY": ":0"}, True, True),
+            (False, 1000, {"WAYLAND_DISPLAY": "wayland-0"}, True, False),
+            (True, 0, {"DISPLAY": ":0"}, True, False),
+            (True, 1000, {}, True, False),
+            (True, 1000, {"WAYLAND_DISPLAY": "wayland-0"}, False, False),
+        )
+        for desktop_entry, uid, env, available, shown in cases:
+            with (
+                self.subTest(desktop_entry=desktop_entry, uid=uid, env=env, available=available),
+                patch("os.geteuid", return_value=uid),
+                patch.dict("os.environ", env, clear=True),
+                patch("os.access", return_value=available),
+                patch("subprocess.Popen") as popup,
+                contextlib.redirect_stderr(io.StringIO()) as stderr,
+            ):
+                self.assertEqual(fail("diagnostic", desktop_entry, "Open Discover."), 1)
+                self.assertEqual(stderr.getvalue(), "diagnostic\n")
+                if shown:
+                    popup.assert_called_once()
+                    self.assertEqual(
+                        popup.call_args.args[0],
+                        ["/usr/bin/kdialog", "--title", "Windows12", "--error", "Open Discover."],
+                    )
+                else:
+                    popup.assert_not_called()
+
+    def test_dialog_start_failure_keeps_the_original_diagnostic(self):
+        fail = load_launcher(FEEDBACK, "overlay_test_feedback_fallback")["fail"]
+        with (
+            patch("os.geteuid", return_value=1000),
+            patch.dict("os.environ", {"DISPLAY": ":0"}, clear=True),
+            patch("os.access", return_value=True),
+            patch("subprocess.Popen", side_effect=FileNotFoundError("missing dialog")),
+            contextlib.redirect_stderr(io.StringIO()) as stderr,
+        ):
+            self.assertEqual(fail("original failure", True, "Open Discover."), 1)
+        self.assertEqual(stderr.getvalue(), "original failure\n")
+
+    def test_desktop_entries_opt_into_messages_but_print_command_does_not(self):
+        cases = (
+            (WEBAPP, ["office", "--desktop-entry"], True),
+            (WEBAPP, ["office", "--desktop-entry", "--print-command"], False),
+            (WELCOME, ["--desktop-entry"], True),
+            (WINDOWS_APPS, ["--desktop-entry"], True),
+        )
+        for launcher, arguments, desktop_entry in cases:
+            main = load_launcher(launcher, "overlay_test_desktop_launch")["main"]
+            stubbed = {"fail": Mock(return_value=1)}
+            if launcher == WEBAPP:
+                stubbed["command"] = Mock(side_effect=RuntimeError("No supported browser"))
+            elif launcher == WINDOWS_APPS:
+                stubbed["bottles_command"] = Mock(return_value=None)
+            else:
+                stubbed["Path"] = Mock(return_value=Mock(is_file=Mock(return_value=True)))
+            with (
+                self.subTest(launcher=launcher.name, arguments=arguments),
+                patch.object(sys, "argv", [str(launcher), *arguments]),
+                patch.dict(main.__globals__, stubbed),
+                patch("os.geteuid", return_value=1000),
+                patch("shutil.which", return_value=None),
+            ):
+                self.assertEqual(main(), 1)
+                diagnostic, request_dialog, guidance = stubbed["fail"].call_args.args
+                self.assertTrue(diagnostic)
+                self.assertEqual(request_dialog, desktop_entry)
+                self.assertTrue(guidance)
 
 
 if __name__ == "__main__":

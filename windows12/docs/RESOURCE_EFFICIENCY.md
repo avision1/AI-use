@@ -1,5 +1,7 @@
 # Resource efficiency
 
+The Preview7 in-place ISO audit matched the extraction audit's SquashFS SHA-256, all 183,113 filesystem entries, and every managed-file and package check. The in-place run avoided a 2,564,390,912-byte temporary copy and discarded its duplicate listing after verification. [In-place audit method](ISO_AUDIT.md)
+
 The low-memory reference profile is an amd64 VM with two vCPUs, 2 GiB RAM, 2D VirtIO graphics, one virtual disk and the NIC disconnected. Record the exact ISO digest, accelerator, CPU model and firmware with every comparison. Results under software emulation apply to that VM profile. They establish neither a physical hardware minimum nor a measured speed-up on old GPUs and disks.
 
 ## What the retained image contains
@@ -57,10 +59,34 @@ Compare Baloo scans with a representative document tree before changing indexing
 
 ## Preview7 resource experiments
 
-The disposable Preview6 child used 7,824,039,936 bytes on ext4 before the browser experiment and 7,515,639,808 bytes after APT removed only Firefox ESR. Chromium became the system browser and opened the local Guide and the Word app window. The lab was offline. The fresh build still needs an ISO size measurement and a manifest check for the browser and office changes.
+The disposable Preview6 child used 7,824,039,936 bytes on ext4 before the browser experiment and 7,515,639,808 bytes after APT removed only Firefox ESR. Chromium became the system browser and opened the local Guide and the Word app window. The lab was offline.
 
-The 2 GiB guest activated LZ4 compressed swap with a 967 MiB virtual device. A bounded synthetic page-out experiment recorded 514,150,400 stored bytes and 145,584,128 bytes of allocated zram memory, with a successful page readback. This sample measures the behavior of those pages. It does not measure idle RAM savings or app responsiveness under pressure. Check the generator on first live and installed boot and run the browser and office workload while recording memory pressure. [Debian zram generator configuration](https://manpages.debian.org/trixie/systemd-zram-generator/zram-generator.conf.5.en.html)
+The finished Preview7 ISO used 3,375,759,360 bytes, 194,297,856 bytes less than Preview6. Its package manifest confirms Firefox ESR and the Base/Java group were omitted and the desktop office applications remain. The installed Preview7 child used 7,210,393,600 bytes on ext4 and 7,434,240 bytes on the EFI filesystem. The earlier Preview6 reference used 7,824,039,936 bytes on the same ext4 disk geometry. These are guest filesystem measurements from separate runs. [Preview7 evidence](../HANDOFF.md#preview7-resource-and-desktop-candidate--2026-11-29)
+
+The 2 GiB Preview6 experiment activated LZ4 compressed swap with a 967 MiB virtual device. A bounded synthetic page-out experiment recorded 514,150,400 stored bytes and 145,584,128 bytes of allocated zram memory, with a successful page readback. Preview7 activated zram automatically both live and installed. The offline 2 GiB installed run recorded 654 MiB median available memory, 99.70–100% idle CPU, and 256 KiB zram usage over twelve five-second intervals. These measurements leave loaded responsiveness and causal zram gains open. [Debian zram generator configuration](https://manpages.debian.org/trixie/systemd-zram-generator/zram-generator.conf.5.en.html)
+
+The same-user PSS snapshot recorded about 45 MiB each for XWayland Video Bridge and KDE Connect, and 40 MiB for Discover Notifier. Preserve their workflows and test one change at a time to see how much memory an on-demand alternative would save. PSS does not imply that removing a process would increase `MemAvailable` by the same amount. The raw sample is `artifacts/installed-secure-2g-preview7/idle.json`.
 
 A 107-file, 36.47 MB fixture from the authenticated Preview6 SquashFS compared compression with identical decoded file hashes. Relative to XZ at 128 KiB, XZ with x86 BCJ at 256 KiB was 2.28% smaller and raised small-file p95 from 7.21 to 10.56 ms. Zstd at 256 KiB, level 19, was 6.09% larger and reduced median sequential userspace decode from 0.480 to 0.039 seconds. The warm fixture shortlists profiles for a matched live boot and installer test. Preview7 keeps XZ. The raw report is `.work/preview6-compression/result.json`.
 
 Use the [desktop benchmark protocol](DESKTOP_BENCHMARK.md) for peer comparisons and report results by metric and by edition.
+
+## Preview9 installed at 2 GiB
+
+An ISO-free, offline KVM Secure Boot guest reached Plasma Wayland and reported `SecureBoot=1`. Guest systemd reported 12.433 seconds for kernel and userspace, with the graphical target at 8.304 seconds in userspace. Ext4 used 7,006,732,288 bytes, a reduction of 203,661,312 bytes from the Preview7 installed sample. EFI usage was 7,434,240 bytes in both. During the initial Preview9 sample, the controller typed a follow-up command into Konsole across the ten-to-thirteen-percent busy intervals. Treat that sample's CPU and RAM readings as diagnostic only. The two guests also had different login timing and the kernel reported 4 KiB more RAM in Preview9. See `artifacts/installed-secure-2g-preview9/comparison-preview7.json`.
+
+A second input-free sample began ten minutes after Preview9 sign-in. The lock screen was active by the first screenshot after the window. The sample crossed a change from about 97% idle and 621 MiB available to short CPU bursts and about 422 MiB available. Verify the lock state throughout each future sample and record locked and unlocked behavior separately. The raw sample is `artifacts/installed-secure-2g-preview9/idle-10min.json`.
+
+## Preview10 installed at 2 GiB
+
+Preview10 used 6,263,693,312 bytes on ext4, down 743,038,976 bytes from Preview9 on the same 20 GiB layout. The EFI partition remained at 7,434,240 bytes. The offline, ISO-free KVM guest ran Plasma Wayland with Secure Boot and kernel integrity lockdown. Systemd reported 5.926 seconds for kernel and userspace. A 60-second sample at roughly six minutes after sign-in recorded 639,029,248 bytes median available RAM, 99.90% median idle CPU and 256 KiB zram used. Earlier launcher activity and the missed state-boundary query make this a diagnostic pilot. Captures and raw data are in `artifacts/installed-secure-2g-preview10/`.
+
+System Monitor's installed History page showed both phases of a 64 MiB direct-I/O fixture. The root device counters recorded 131,296 additional written sectors during the write phase and 131,072 additional read sectors during the read phase. The test removed the fixture and kept the counter report and screen 0012.
+
+## Background startup experiments
+
+The first warm Preview9 pilot disabled the KDE Connect tray entry, masked the login entry and quit the daemon in the disposable account. The daemon's 53.9 MiB PSS disappeared in the second sample. Median available memory was 579.0 MiB before and 578.0 MiB after. The process stayed absent when Dolphin opened, and `kdeconnect-app` opened the device UI when requested. This pilot recorded no usable system-memory gain. Keep the default while matched clean logins and real-device pairing remain unverified. Raw samples and screen 0046 are in `artifacts/installed-secure-2g-preview9/`.
+
+1. Test KDE Connect in an offline disposable account. Mask `org.kde.kdeconnect.daemon.desktop` in the account's XDG autostart directory and set the KDE Connect system tray entry to **Disabled**. The tray widget can activate the daemon over D-Bus independently of the desktop file. Use `pgrep -u "$(id -u)" -x kdeconnectd` to check before opening the app, then repeat after opening Dolphin and its context menu. Compare matched fresh logins, then open KDE Connect from the menu and verify that it launches the daemon. Verify pairing, file transfers, automatic reconnection, and phone notifications with a paired device before changing the default. [KDE Connect D-Bus activation](https://raw.githubusercontent.com/KDE/kdeconnect-kde/v25.04.2/interfaces/dbusinterfaces.cpp#L7)
+2. Test XWayland Video Bridge separately. Compare fresh sessions with the bridge enabled and with its autostart masked. Exercise screen selection, sharing, and stopping a share in both native Wayland and legacy X11 applications before evaluating a default change.
+3. Measure KRunner and the Baloo search helper before and after Win+R and filename search. Both helpers are already activated on demand. For Discover, compare a delayed first check with the current notifier and verify that the tray delivers updates and Discover completes them. Test Baloo's filenames-only mode on the same document corpus and measure both initial indexing and subsequent search. Keep printing, accessibility, modem support, and desktop portals enabled during comparisons.

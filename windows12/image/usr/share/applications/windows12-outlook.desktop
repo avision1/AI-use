@@ -2,10 +2,10 @@
 Type=Application
 Name=Outlook (web)
 Comment=Official Microsoft web service; requires internet and an eligible account
-Exec=/usr/local/bin/windows12-webapp outlook
+Exec=/usr/local/bin/windows12-webapp outlook --desktop-entry
 TryExec=/usr/local/bin/windows12-webapp
 Icon=internet-mail
 Terminal=false
-Categories=Office;Network;
+Categories=Office;
 StartupNotify=true
 StartupWMClass=windows12-outlook

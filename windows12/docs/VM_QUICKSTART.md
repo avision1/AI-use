@@ -1,6 +1,6 @@
 # Install Windows12 in a virtual machine
 
-Use the Debian amd64 preview ISO and a new virtual disk. Preview6 passed offline Calamares installation at 3 GiB under KVM Secure Boot and launched installed Plasma Wayland at 2 GiB. The earlier `clockfix-003` image passed offline Calamares and installed Plasma under both SeaBIOS and normal OVMF UEFI. [Preview6 provenance](../HANDOFF.md#preview6-iso-export-and-audit--2026-11-29) · [Earlier VM checks](../HANDOFF.md#daily-drive-validation--2026-11-20)
+Use the Debian amd64 preview ISO and a new virtual disk. Preview10 completed offline Calamares installation at 3 GiB under KVM Secure Boot and launched installed Plasma Wayland at 2 GiB. The earlier `clockfix-003` image passed offline Calamares and installed Plasma under both SeaBIOS and normal OVMF UEFI. [Current preview provenance](../HANDOFF.md#preview9-optimization-restart--2026-11-30) · [Earlier VM checks](../HANDOFF.md#daily-drive-validation--2026-11-20)
 
 ## Verify the image
 
@@ -14,6 +14,9 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 
 | Build | ISO SHA-256 |
 | --- | --- |
+| Preview10 | `ac49f178d6218665245c25af78ddff840bb2da5658b487b33aa770852aa0aa55` |
+| Preview9 | `ed5374dbbb47fc3d0acd23e0064608301ab83e6c46f5d9b8f6433f8424806385` |
+| Preview7 | `831e216dc4cc5bd394c6038073d53bbab11e045bf88fc179077cbc5a92d0fa35` |
 | Preview6 | `0b38418dc9ac174970205fcbbd30e5d8fa57a243c1001d08e5e6ac3209aedb01` |
 | Preview5 | `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84` |
 | `clockfix-003` | `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54` |
@@ -23,7 +26,7 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 | Setting | Value |
 | --- | --- |
 | Guest type | Debian 13, x86-64 |
-| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview6 also passed installation at 3 GiB and limited installed desktop checks at 2 GiB, under KVM. |
+| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview10 also completed installation at 3 GiB and reached its installed Plasma desktop at 2 GiB, under KVM. |
 | Storage | One new 20 GiB or larger virtual disk. Use 32 GiB if you plan to keep local documents or add applications. The tests used a qcow2 image attached as a VirtIO block disk. |
 | Display and pointer | 2D VirtIO VGA and a virtual USB tablet |
 | Network | One VirtIO Ethernet adapter in NAT mode for browsing and updates. You can leave it disconnected during installation. |
@@ -33,20 +36,20 @@ Choose the profile verified for your image and keep it for subsequent boots.
 
 | Firmware | QEMU configuration | Verified evidence |
 | --- | --- | --- |
-| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview6 reached the BIOS boot menu under TCG. |
+| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview7 reached the BIOS boot menu under TCG. |
 | UEFI | Plain OVMF, `q35`, KVM with host CPU, SMM off, persistent VM-specific NVRAM | `clockfix-003` install, disk boot, Plasma login and Calc. |
-| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview6 install and ISO-free Plasma login with Secure Boot and kernel integrity lockdown. |
+| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview10 install and ISO-free Plasma login with Secure Boot and kernel integrity lockdown. |
 
 Keep the VM limited to its own disk and optical drive. For a lab run that needs recorded screenshots and logs, use the project's contained test tools. [Desktop harness](DESKTOP_TEST.md)
 
 ## Install and boot from disk
 
-1. Start the VM and choose the live desktop from the ISO's boot menu.
+1. Start the VM and choose the live desktop from the ISO's boot menu. If the live session shows a sign-in screen, select **Debian Live user** and enter `live`. If it asks for a user name, enter `user`.
 2. Open **Install Debian** on the desktop to start Calamares. Select your language, time zone and keyboard layout.
 3. Select **Erase disk** only after confirming the target is the new, empty virtual disk. With the tested VirtIO block device it appears as `/dev/vda`. The BIOS profile uses an ext4 root and installs GRUB to the virtual disk. The UEFI profile uses an EFI System Partition and ext4 root.
 4. Set your user name and a password, leave automatic login off, and review the partition summary before proceeding.
 5. Wait for **All Done**, then shut down the live session. Detach the ISO and follow the media-removal prompt if it appears. Start the VM again with the virtual disk first in the boot order.
-6. At the Plasma login screen, sign in as the user you created. Select **Windows12 Guide** on the Preview5 taskbar to read the help offline. On `clockfix-003`, find the Guide in the application menu.
+6. At the Plasma login screen, sign in as the user you created. Open **Windows12 Guide** from the taskbar or application menu to read the help offline. The taskbar includes **LibreOffice** for local documents. Find **Microsoft 365 (web)** in the application menu.
 
 ## Update and use the desktop
 

@@ -1,5 +1,27 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Stopped at user request — 2026-11-30
+
+The Debian KDE retry stopped before installation and no VM work remains active. Preview10 passed the content audit, Secure Boot installation, the 2 GiB installed desktop check, multilingual font rendering and System Monitor's disk read/write test. This checkpoint records the last development state for archival. See the GitHub draft archive and its asset manifests for the exact files preserved remotely.
+
+## Preview9 build and Preview10 source — 2026-11-30
+
+Preview10 passed 135 checks in both the offline package guest and full builder. Its audited ISO is 2.978 GB, down 337.8 MB from Preview9, with 17 packages removed and no additions. It completed Calamares, then booted Plasma Wayland from the installed disk with Secure Boot, 2 GiB of RAM and zram. Ext4 used 6.26 GB, down 743.0 MB from Preview9 on the same geometry. Ctrl+Shift+Esc, Win+Tab, Disk Activity, the offline Guide, multilingual PDF rendering, and eligibility to install the omitted packages were checked. The full builder disk was retired. Matched installed peer measurements and user trials remain pending. [Build and verification status](HANDOFF.md#preview9-optimization-restart--2026-11-30)
+
+Preview9's build passed 120 checks. Its audited ISO was 60.4 MB smaller than Preview7, and its installed ext4 used 203.7 MB less in the same virtual disk layout. Live checks covered screenshot capture into Writer, System Monitor, and archive extraction. A test-account-only KDE Connect trial stopped the daemon and showed no available-memory benefit. The default remains enabled. [Background experiments](docs/RESOURCE_EFFICIENCY.md#background-startup-experiments)
+
+## Stopped at user request — 2026-11-29
+
+The Preview8 builder and monitor stopped after the 120 passing guest tests and package export. ISO export remains pending. Retained the latest verified Preview7 ISO, package and test evidence, the signed Debian KDE image, and checksum-verified archives of the older installer disks. [Full-stop checkpoint](HANDOFF.md#stopped-at-user-request--2026-11-29)
+
+## Preview8 offline package verified — 2026-11-29
+
+All 120 tests passed in the isolated guest. Preview8 preserves existing KDE settings during first-run layout setup, sets the browser association for newly created users, adds graphical launch errors and applies a build-only compiler recommendation pin. Its ISO and desktop acceptance gates remain open. [Package evidence](HANDOFF.md#preview8-priority-fixes-and-offline-package--2026-11-29)
+
+## Preview7 footprint and first-login verification — 2026-11-29
+
+Preview7's verified ISO is 3,375,759,360 bytes, 5.44% smaller than Preview6. Offline KVM Secure Boot Calamares completed at 3 GiB, and an ISO-free 2 GiB guest signed into Wayland with integrity lockdown and automatic LZ4 compressed swap. Its root filesystem used 7,210,393,600 bytes, about 614 MB less than the separate Preview6 reference. The LibreOffice pin opened Start Center and Writer saved and reopened a local document. The browser association issue was reproduced and the per-user correction verified. [Preview7 evidence](HANDOFF.md#preview7-resource-and-desktop-candidate--2026-11-29)
+
 ## Preview6 ISO audited and installed — 2026-11-29
 
 The Preview6 build completed in KVM. The ISO and desktop package passed checksum verification, the ISO passed content audit, and the BIOS boot menu was observed. Preview6 and Preview5 have the same ISO size and differ only in the desktop package version in their package manifests. Secure Boot Calamares completed at 3 GiB. The ISO-free 2 GiB child maintained Secure Boot enforcement and verified Wayland first login, the quieter Welcome Center default and the familiar shortcuts. A guest reboot preserved the Calc fixture byte for byte. The taskbar Guide opened offline. The child shut down with the baseline and firmware inputs unchanged. [Preview6 build and installation evidence](HANDOFF.md#preview6-iso-export-and-audit--2026-11-29)

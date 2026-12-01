@@ -666,6 +666,70 @@ class InstalledDesktopTests(unittest.TestCase):
             for key in ('boot_verified', 'login_verified', 'install_verified', 'workflows_verified'):
                 self.assertIs(record[key], False)
 
+    def test_pending_qmp_timeout_requires_guest_shutdown_and_clean_exit_before_cleanup(self):
+        launch = self.module['launch']
+        qmp_timeout = self.module['QMPResponseTimeout']
+        event = {'event': 'SHUTDOWN', 'data': {'guest': True, 'reason': 'guest-reset'}}
+        cases = (
+            ('guest-exit', qmp_timeout('QMP response timed out'), event, 0, 0, 'guest-exited'),
+            ('no-guest-event', qmp_timeout('QMP response timed out'), None, 0, 1, 'failed'),
+            ('crash', qmp_timeout('QMP response timed out'), event, 1, 1, 'failed'),
+            ('cleanup-exit', qmp_timeout('QMP response timed out'), event, None, 1, 'failed'),
+            ('controller-timeout', TimeoutError('QMP response timed out'), event, 0, 1, 'failed'),
+            ('session-deadline', self.module['SessionTimeout'](), event, 0, 124, 'timed-out-not-certified'),
+        )
+
+        def stop_owned(process, qmp):
+            if process.poll.return_value is None:
+                process.poll.return_value = 0
+
+        for name, error, evidence, returncode, expected_code, expected_outcome in cases:
+            with self.subTest(name=name):
+                output = self.root / name
+                output.mkdir()
+                qmp = Mock(prefix=output / 'qmp', guest_shutdown_event=evidence)
+                process = Mock(pid=1234568)
+                process.poll.return_value = returncode
+                session = Mock()
+                session.loop.side_effect = error
+                with patch.dict(launch.__globals__, {'BoundedQMP': Mock(return_value=qmp),
+                                'DesktopSession': Mock(return_value=session),
+                                'start_qemu': Mock(return_value=process), 'stop_owned': stop_owned}), \
+                        patch.object(sys, 'stdout', io.StringIO()), patch.object(sys, 'stderr', io.StringIO()):
+                    self.assertEqual(launch(self.args, self.iso, 'qemu', 'qemu-img', 'bios', 'data', output),
+                                     expected_code)
+                result = json.loads((output / 'result.json').read_text())
+                self.assertEqual(result['outcome'], expected_outcome)
+                if expected_code == 0:
+                    self.assertEqual(result['guest_shutdown_event'], event)
+                    self.assertEqual(result['qmp_shutdown_timeout'], 'QMP response timed out')
+                else:
+                    self.assertNotIn('guest_shutdown_event', result)
+                for key in ('boot_verified', 'login_verified', 'install_verified', 'workflows_verified'):
+                    self.assertIs(result[key], False)
+
+    def test_qmp_only_retains_a_final_guest_shutdown_packet(self):
+        base = self.module['QMP']
+        bounded = self.module['BoundedQMP']
+        guest = {'event': 'SHUTDOWN', 'data': {'guest': True, 'reason': 'guest-shutdown'}}
+        host = {'event': 'SHUTDOWN', 'data': {'guest': False, 'reason': 'host-qmp-quit'}}
+        reply = {'id': 1, 'return': {}}
+        timeout = TimeoutError('QMP response timed out')
+        with patch.object(base, '__init__', return_value=None):
+            qmp = bounded(None, io.StringIO(), None)
+        with patch.object(base, 'receive', side_effect=[guest, timeout, host, guest, reply, timeout]):
+            self.assertEqual(qmp.receive(1), guest)
+            with self.assertRaises(self.module['QMPResponseTimeout']):
+                qmp.receive(1)
+            self.assertEqual(qmp.guest_shutdown_event, guest)
+            self.assertEqual(qmp.receive(1), host)
+            self.assertIsNone(qmp.guest_shutdown_event)
+            self.assertEqual(qmp.receive(1), guest)
+            self.assertEqual(qmp.receive(1), reply)
+            with self.assertRaises(self.module['QMPResponseTimeout']):
+                qmp.receive(1)
+            self.assertIsNone(qmp.guest_shutdown_event)
+
     def test_post_session_baseline_change_is_detected(self):
         source = self.source()
         self.disk.write_bytes(self.disk.read_bytes() + b'changed')
@@ -684,6 +748,58 @@ class InstalledDesktopTests(unittest.TestCase):
                     main()
                 globals_['run'].assert_not_called()
         self.assertFalse(self.output.exists())
+
+
+class DesktopDragTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not Path('/run/windows12-build-vm').is_file():
+            raise unittest.SkipTest('Runtime checks require the contained build VM')
+        cls.module = runpy.run_path(str(PROJECT / 'scripts/desktop-test.py'), run_name='desktop_drag_tests')
+
+    def setUp(self):
+        self.qmp = Mock()
+        self.log = io.StringIO()
+        self.session = self.module['DesktopSession'](self.qmp, None, None, {}, float('inf'), self.log)
+        self.session.dimensions = (1280, 800)
+        self.session.screenshot = Mock(return_value=self.session.dimensions)
+        sleep_patch = patch.object(self.module['time'], 'sleep')
+        sleep_patch.start()
+        self.addCleanup(sleep_patch.stop)
+
+    def test_drag_sends_bounded_pointer_events_and_audits_success(self):
+        self.assertTrue(self.session.execute('drag 0 0 1279 799'))
+        self.session.screenshot.assert_called_once_with()
+        events = [event for command in self.qmp.command.call_args_list for event in command.args[1]['events']]
+        self.assertEqual(events, [
+            {'type': 'abs', 'data': {'axis': 'x', 'value': 0}},
+            {'type': 'abs', 'data': {'axis': 'y', 'value': 0}},
+            {'type': 'btn', 'data': {'down': True, 'button': 'left'}},
+            {'type': 'abs', 'data': {'axis': 'x', 'value': 32767}},
+            {'type': 'abs', 'data': {'axis': 'y', 'value': 32767}},
+            {'type': 'btn', 'data': {'down': False, 'button': 'left'}},
+        ])
+        record = json.loads(self.log.getvalue())
+        self.assertEqual(record['command'], 'drag')
+        self.assertEqual((record['x1'], record['y1'], record['x2'], record['y2']), (0, 0, 1279, 799))
+
+    def test_drag_rejects_invalid_endpoints_and_stale_frame(self):
+        for command in ('drag 0 0 1279', 'drag 0 -1 1279 799', 'drag 0 0 1280 799', 'drag 0 800 1279 799'):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                self.session.execute(command)
+        self.session.screenshot.return_value = (1024, 768)
+        with self.assertRaisesRegex(ValueError, 'Display size changed'):
+            self.session.execute('drag 0 0 100 100')
+        self.qmp.command.assert_not_called()
+
+    def test_drag_releases_button_if_destination_move_fails(self):
+        self.qmp.command.side_effect = (None, None, RuntimeError('pointer failed'), None)
+        with self.assertRaisesRegex(RuntimeError, 'pointer failed'):
+            self.session.execute('drag 0 0 100 100')
+        self.qmp.command.assert_called_with('input-send-event', {
+            'events': [{'type': 'btn', 'data': {'down': False, 'button': 'left'}}],
+        })
+        self.assertEqual(self.log.getvalue(), '')
 
 
 if __name__ == '__main__':

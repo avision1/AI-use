@@ -2,7 +2,7 @@
 Type=Application
 Name=Windows12 Guide
 Comment=Offline desktop help and compatibility notes
-Exec=/usr/local/bin/windows12-welcome
+Exec=/usr/local/bin/windows12-welcome --desktop-entry
 TryExec=/usr/local/bin/windows12-welcome
 Icon=help-browser
 Terminal=false

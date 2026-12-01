@@ -23,6 +23,8 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / '.work/builder/iso-tools'
 PREFIX = '__W12_AUDIT_ROOT__'
+TOOLCHAIN_PREFERENCE = 'build/windows12-toolchain.pref.chroot'
+OPTIONAL_PREFERENCE = 'build/windows12-optional.pref.chroot'
 CORE_PACKAGES = (
     'plasma-desktop', 'plasma-workspace', 'sddm', 'dolphin', 'plasma-discover',
     'calamares', 'calamares-settings-debian', 'chromium',
@@ -63,6 +65,40 @@ def sha256(path):
 def snapshot(path):
     value = regular(path).stat()
     return (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
+
+
+def squashfs_extent(iso, report):
+    rows = [line for line in report.splitlines() if line.startswith(b'File data lba:')]
+    pattern = (rb"File data lba:\s*0\s*,\s*(\d{1,18})\s*,\s*(\d{1,18})\s*,\s*"
+               rb"(\d{1,18})\s*,\s*'/live/filesystem\.squashfs'\s*")
+    match = re.fullmatch(pattern, rows[0]) if len(rows) == 1 else None
+    if not match:
+        raise ValueError('In-place audit requires one contiguous SquashFS extent. Retry without --in-place for extraction.')
+    lba, blocks, size = map(int, match.groups())
+    block_bytes = 2048
+    offset = lba * block_bytes
+    if (lba < 16 or size < 96 or blocks != (size + block_bytes - 1) // block_bytes
+            or offset + blocks * block_bytes > regular(iso).stat().st_size):
+        raise ValueError('SquashFS extent does not fit the ISO')
+    return offset, size
+
+
+def squashfs_extent_sha256(iso, offset, size):
+    with regular(iso).open('rb') as source:
+        source.seek(offset)
+        header = source.read(96)
+        if (len(header) != 96 or header[:4] != b'hsqs'
+                or not 96 <= int.from_bytes(header[40:48], 'little') <= size):
+            raise ValueError('Invalid SquashFS superblock in ISO extent')
+        digest = hashlib.sha256(header)
+        remaining = size - len(header)
+        while remaining:
+            block = source.read(min(remaining, 2 ** 20))
+            if not block:
+                raise ValueError('Truncated SquashFS extent')
+            digest.update(block)
+            remaining -= len(block)
+    return digest.hexdigest()
 
 
 def environment(output, tools=True):
@@ -186,6 +222,7 @@ def frozen_overlay(archive_path, lock_path):
     if regular(archive_path).stat().st_size > 64 * 2 ** 20:
         raise ValueError('Source archive exceeds audit bound')
     overlay = {}
+    preferences = {}
     packager = None
     seen = set()
     with tarfile.open(archive_path, mode='r:*') as archive:
@@ -207,6 +244,8 @@ def frozen_overlay(archive_path, lock_path):
                     overlay['/' + name.removeprefix('image/')] = data
                 else:
                     packager = data.decode('utf-8')
+            elif name in (TOOLCHAIN_PREFERENCE, OPTIONAL_PREFERENCE):
+                preferences[name] = archive.extractfile(member).read()
     if not overlay or packager is None or sum(map(len, overlay.values())) > 64 * 2 ** 20:
         raise ValueError('Missing/excessive frozen overlay or packager')
     versions = []
@@ -221,7 +260,7 @@ def frozen_overlay(archive_path, lock_path):
                      '/usr/share/wallpapers/Windows12/contents/images/3840x2160.svg']:
         if required not in overlay:
             raise ValueError('Required managed source asset missing: ' + required)
-    return overlay, versions[0], expected
+    return overlay, versions[0], expected, preferences
 
 
 def image_path(value):
@@ -292,7 +331,10 @@ def audit(args, iso, output, result):
     source = regular(args.source_archive)
     source_before = snapshot(source)
     source_lock = regular(args.source_lock or source.with_name('build-source.sha256'))
-    overlay, version, source_digest = frozen_overlay(source, source_lock)
+    overlay, version, source_digest, preferences = frozen_overlay(source, source_lock)
+    omit_toolchain = TOOLCHAIN_PREFERENCE in preferences
+    omit_optional = OPTIONAL_PREFERENCE in preferences
+    omit_noto_extra = b'fonts-noto-extra' in preferences.get(OPTIONAL_PREFERENCE, b'').split()
     result.update(source_archive=str(source), source_sha256=source_digest, expected_package_version=version)
     lock = json.loads(regular(ROOT / 'build/iso-tools-lock.json').read_text())
     xorriso, xorriso_evidence = verify_tool('xorriso', 'usr/bin/xorriso', commands, lock)
@@ -319,19 +361,29 @@ def audit(args, iso, output, result):
     if not boots or not any(flag.lower() == 'y' for _, _, flag in boots):
         raise ValueError('No enabled El Torito boot-image entry reported; no bootability inferred')
     result['el_torito_entries'] = [{'index': int(i), 'platform': platform, 'bootable_flag': flag} for i, platform, flag in boots]
-    squash = contained(output / 'filesystem.squashfs')
-    if squash.exists():
-        raise ValueError('SquashFS destination already exists')
-    if shutil.disk_usage(output).free < iso.stat().st_size + 256 * 2 ** 20:
-        raise ValueError('Insufficient free space for bounded ISO payload extraction')
-    extraction = commands.run([xorriso, '-osirrox', 'on', '-indev', iso, '-extract', '/live/filesystem.squashfs', squash], timeout=900)
-    (output / 'iso-extract.stdout').write_bytes(extraction)
-    regular(squash)
-    with squash.open('rb') as source_file:
-        if source_file.read(4) != b'hsqs':
-            raise ValueError('Extracted payload lacks little-endian SquashFS signature')
-    result['squashfs_sha256'] = sha256(squash)
     options = [unsquashfs, '-no-progress', '-processors', '2', '-data-queue', '32', '-frag-queue', '32', '-strict-errors']
+    if args.in_place:
+        extent_report = commands.run([xorriso, '-indev', iso, '-find', '/live/filesystem.squashfs',
+                                      '-type', 'f', '-exec', 'report_lba', '--'])
+        (output / 'iso-squashfs-extent.txt').write_bytes(extent_report)
+        offset, size = squashfs_extent(iso, extent_report)
+        result['squashfs_sha256'] = squashfs_extent_sha256(iso, offset, size)
+        result['squashfs_extent'] = {'offset_bytes': offset, 'length_bytes': size}
+        squash = iso
+        options += ['-offset', offset]
+    else:
+        squash = contained(output / 'filesystem.squashfs')
+        if squash.exists():
+            raise ValueError('SquashFS destination already exists')
+        if shutil.disk_usage(output).free < iso.stat().st_size + 256 * 2 ** 20:
+            raise ValueError('Insufficient free space for bounded ISO payload extraction')
+        extraction = commands.run([xorriso, '-osirrox', 'on', '-indev', iso, '-extract', '/live/filesystem.squashfs',
+                                   squash], timeout=900)
+        (output / 'iso-extract.stdout').write_bytes(extraction)
+        with regular(squash).open('rb') as source_file:
+            if source_file.read(4) != b'hsqs':
+                raise ValueError('Extracted payload lacks little-endian SquashFS signature')
+        result['squashfs_sha256'] = sha256(squash)
     information = commands.run(options + ['-stat', squash])
     (output / 'squashfs-superblock.txt').write_bytes(information)
     listing = commands.run(options + ['-lln', '-d', PREFIX, squash], limit=128 * 2 ** 20)
@@ -371,6 +423,12 @@ def audit(args, iso, output, result):
     required_packages = CORE_PACKAGES
     if '/usr/lib/systemd/zram-generator.conf.d/60-windows12.conf' in overlay:
         required_packages += ('systemd-zram-generator',)
+    if omit_toolchain:
+        required_packages += ('ark', 'unar', 'dpkg-dev', 'libgnustep-base1.31')
+    if omit_optional:
+        required_packages += ('fonts-noto-cjk', 'fonts-noto-ui-core', 'plasma-systemmonitor')
+    if omit_noto_extra:
+        required_packages += ('fonts-noto-core', 'fonts-noto-mono', 'fonts-noto-color-emoji')
     for package in required_packages:
         candidates = package_records.get(package, [])
         if (len(candidates) != 1 or candidates[0].get('Status') != 'install ok installed'
@@ -378,6 +436,36 @@ def audit(args, iso, output, result):
             raise ValueError('Required core package missing, ambiguous or not installed: ' + package)
         core_versions[package] = candidates[0]['Version']
     result['installed_core_package_versions'] = core_versions
+    if omit_toolchain:
+        unwanted = {
+            name for name, candidates in package_records.items()
+            if (name == 'build-essential' or re.fullmatch(r'(?:gcc|g\+\+)(?:-[0-9]+)?(?:-x86-64-linux-gnu)?', name))
+            and any(record.get('Status') == 'install ok installed' for record in candidates)
+        }
+        if unwanted:
+            raise ValueError('Default toolchain packages remain installed: ' + ', '.join(sorted(unwanted)))
+        result['default_toolchain_omitted'] = True
+        if b'pcc' in preferences[TOOLCHAIN_PREFERENCE].split():
+            providers = {
+                name for name, candidates in package_records.items()
+                for record in candidates
+                if record.get('Status') == 'install ok installed'
+                and any(re.match(r'\s*c-compiler(?:\s|$)', item)
+                        for item in record.get('Provides', '').split(','))
+            }
+            if providers:
+                raise ValueError('C compiler providers remain installed: ' + ', '.join(sorted(providers)))
+            result['c_compiler_providers_omitted'] = True
+    if omit_optional:
+        optional_packages = ('fonts-noto-cjk-extra', 'fonts-noto-ui-extra',
+                             'konqueror', 'konqueror-data', 'konqueror-doc', 'plasma-vault', 'cryfs')
+        if omit_noto_extra:
+            optional_packages += ('fonts-noto-extra',)
+        unwanted = [name for name in optional_packages
+                    if any(record.get('Status') == 'install ok installed' for record in package_records.get(name, []))]
+        if unwanted:
+            raise ValueError('Optional packages remain installed: ' + ', '.join(unwanted))
+        result['optional_packages_omitted'] = True
     hwclock = '/usr/sbin/hwclock'
     hwclock_entry = entries[resolve_image(hwclock, entries)]
     if hwclock_entry['mode'][0] != '-' or hwclock_entry['mode'][3] != 'x' or not hwclock_entry['size']:
@@ -414,6 +502,9 @@ def audit(args, iso, output, result):
             raise ValueError('Known transient build CA path/link remains: ' + path)
     if '/etc/apt/apt.conf.d/80windows12-build-proxy' in entries:
         raise ValueError('Known transient apt proxy file remains')
+    for name in ('windows12-toolchain.pref', 'windows12-optional.pref'):
+        if '/etc/apt/preferences.d/' + name in entries:
+            raise ValueError('Transient build preference remains: ' + name)
     scanned = []
     for path, entry in sorted(entries.items()):
         if not (path.startswith('/etc/apt/') or path == '/etc/environment') or entry['mode'][0] not in ('-', 'l'):
@@ -444,6 +535,8 @@ def main():
     parser.add_argument('--source-lock', type=Path, help='Plain SHA256 lock; defaults to archive sibling build-source.sha256')
     parser.add_argument('--checksum-file', type=Path, help='GNU SHA256SUMS; otherwise use adjacent file if present')
     parser.add_argument('--sha256', help='Expected lowercase ISO SHA256; adjacent checksum also checked when present')
+    parser.add_argument('--in-place', action='store_true',
+                        help='Read a trusted local build’s contiguous SquashFS directly from the ISO')
     parser.add_argument('--output', type=Path, help='NEW contained output directory, never reused')
     args = parser.parse_args()
     iso = regular(args.iso)

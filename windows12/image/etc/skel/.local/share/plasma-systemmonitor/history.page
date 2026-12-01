@@ -1,0 +1,34 @@
+# Add disk activity to the stock Plasma System Monitor 6.3.6 History page.
+
+[Face-Windows12DiskActivity][Appearance]
+chartFace=org.kde.ksysguard.linechart
+Title=
+
+[Face-Windows12DiskActivity][Sensors]
+highPrioritySensorIds=["disk/all/read","disk/all/write"]
+
+[Face-Windows12DiskActivity][org.kde.ksysguard.linechart][General]
+lineChartStacked=false
+rangeAutoY=true
+
+[page][row-6]
+isTitle=true
+name=row-6
+heightMode=minimum
+Title=Disk Activity
+
+[page][row-7]
+isTitle=false
+name=row-7
+heightMode=balanced
+Title=false
+
+[page][row-7][column-0]
+name=column-0
+showBackground=true
+noMargins=false
+
+[page][row-7][column-0][section-0]
+face=Face-Windows12DiskActivity
+isSeparator=false
+name=section-0

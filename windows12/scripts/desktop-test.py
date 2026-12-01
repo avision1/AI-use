@@ -5,6 +5,7 @@ Use a TTY-backed supervising session. Only public disposable test data may be
 typed: screenshots can contain typed text, and the terminal may echo input.
 """
 import argparse
+import fcntl
 import hashlib
 import io
 import json
@@ -40,6 +41,8 @@ UEFI_PROFILES = {'uefi': UEFI_MEMBERS, 'uefi-secure': SECURE_UEFI_MEMBERS}
 CPU_PROFILES = ('max', 'Nehalem', 'host')
 ACCELERATORS = ('tcg', 'kvm')
 KVM_DEVICE = Path('/dev/kvm')
+MEASUREMENT_FW_CFG = 'opt/windows12/measure-desktop.py'
+MEASUREMENT_MAX_BYTES = 64 * 1024
 VIDEO_PROFILES = {
     'standard': ('VGA', 'vgabios-stdvga.bin'),
     'virtio': ('virtio-vga', 'vgabios-virtio.bin'),
@@ -47,7 +50,7 @@ VIDEO_PROFILES = {
 QKEYS = set('abcdefghijklmnopqrstuvwxyz0123456789') | {
     'shift', 'shift_r', 'ctrl', 'ctrl_r', 'alt', 'alt_r', 'meta_l', 'meta_r',
     'esc', 'ret', 'tab', 'spc', 'backspace', 'insert', 'delete', 'home', 'end',
-    'pgup', 'pgdn', 'left', 'right', 'up', 'down', 'caps_lock',
+    'pgup', 'pgdn', 'left', 'right', 'up', 'down', 'caps_lock', 'print',
     'minus', 'equal', 'bracket_left', 'bracket_right', 'backslash', 'semicolon',
     'apostrophe', 'grave_accent', 'comma', 'dot', 'slash',
 } | {f'f{number}' for number in range(1, 13)}
@@ -59,7 +62,7 @@ SHIFTED = dict(zip('~!@#$%^&*()_+{}|:"<>?', ('grave_accent', '1', '2', '3', '4',
                                         'bracket_left', 'bracket_right', 'backslash',
                                         'semicolon', 'apostrophe', 'comma', 'dot', 'slash')))
 HELP = ('screenshot (or shot) | status | keys ctrl+alt+t | text public test text | '
-        'click X Y [left|middle|right] | help | stop')
+        'click X Y [left|middle|right] | drag X1 Y1 X2 Y2 | help | stop')
 
 
 def strict_path(value):
@@ -318,11 +321,42 @@ def binary_evidence(value, maximum):
     path, stream, before = checked_open(value)
     with stream:
         if before.st_size > maximum:
-            raise ValueError('Firmware input exceeds its size bound')
+            raise ValueError('Binary evidence input exceeds its size bound')
         payload = stream.read(maximum + 1)
         unchanged_file(path, stream, before)
     return payload, {'path': str(path), 'sha256': hashlib.sha256(payload).hexdigest(),
                      'bytes': len(payload), 'identity': list(identity(before))}
+
+
+def measurement_script_input(args, source):
+    enabled = getattr(args, 'measurement_script', False)
+    if type(enabled) is not bool or (enabled and (
+            not source or source.get('kind') != 'manual-live-disk' or args.network != 'none')):
+        raise ValueError('Measurement script requires an offline manual installed-disk review')
+    if not enabled:
+        return None, None
+    payload, seal = binary_evidence(ROOT / 'scripts/measure-desktop.py', MEASUREMENT_MAX_BYTES)
+    if not 0 < len(payload) <= MEASUREMENT_MAX_BYTES:
+        raise ValueError('Measurement script exceeds the 64 KiB bound or is empty')
+    return payload, {'fw_cfg_name': MEASUREMENT_FW_CFG, 'bytes': seal['bytes'],
+                     'sha256': seal['sha256']}
+
+
+def start_qemu(command, env, output, log, measurement):
+    if measurement is None:
+        return subprocess.Popen(command, env=env, cwd=output, stdout=log, stderr=subprocess.STDOUT)
+    descriptor = os.memfd_create('windows12-measure-desktop', os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
+    try:
+        with os.fdopen(descriptor, 'wb', closefd=False) as stream:
+            stream.write(measurement)
+        seals = fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL
+        fcntl.fcntl(descriptor, fcntl.F_ADD_SEALS, seals)
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        command += ['-fw_cfg', f'name={MEASUREMENT_FW_CFG},file=/proc/self/fd/{descriptor}']
+        return subprocess.Popen(command, env=env, cwd=output, stdout=log, stderr=subprocess.STDOUT,
+                                pass_fds=(descriptor,))
+    finally:
+        os.close(descriptor)
 
 
 def uefi_paths(profile='uefi'):
@@ -471,11 +505,16 @@ class SessionTimeout(Exception):
     pass
 
 
+class QMPResponseTimeout(TimeoutError):
+    """The QMP FIFO received no response to an outstanding request."""
+
+
 class BoundedQMP(QMP):
     """Keep helper response waits inside the guest session's wall deadline."""
     def __init__(self, prefix, events, deadline):
         super().__init__(prefix, events)
         self.deadline = deadline
+        self.guest_shutdown_event = None
 
     def receive(self, timeout):
         if self.deadline is not None:
@@ -484,11 +523,21 @@ class BoundedQMP(QMP):
                 raise SessionTimeout()
             timeout = min(timeout, remaining)
         try:
-            return super().receive(timeout)
-        except TimeoutError:
+            message = super().receive(timeout)
+        except TimeoutError as error:
             if self.deadline is not None and time.monotonic() >= self.deadline:
                 raise SessionTimeout() from None
+            if error.args == ('QMP response timed out',):
+                raise QMPResponseTimeout(*error.args) from error
             raise
+        # The base receiver has already written and flushed this packet to the event log.
+        self.guest_shutdown_event = None
+        if isinstance(message, dict) and message.get('event') == 'SHUTDOWN':
+            data = message.get('data')
+            if (isinstance(data, dict) and data.get('guest') is True
+                    and data.get('reason') in ('guest-shutdown', 'guest-reset')):
+                self.guest_shutdown_event = message
+        return message
 
 
 class DesktopSession:
@@ -525,30 +574,60 @@ class DesktopSession:
         self.qmp.command('send-key', {'keys': [{'type': 'qcode', 'data': key} for key in keys], 'hold-time': 30})
         time.sleep(0.10)
 
-    def click(self, argument):
-        words = argument.split()
-        if len(words) not in (2, 3) or any(not re.fullmatch(r'[0-9]{1,5}', value) for value in words[:2]):
-            raise ValueError('Use click X Y [left|middle|right] with nonnegative pixel coordinates')
-        button = words[2] if len(words) == 3 else 'left'
-        if button not in ('left', 'middle', 'right'):
-            raise ValueError('Unsupported pointer button')
+    def pointer_coordinates(self, words, operation, usage):
+        if any(not re.fullmatch(r'[0-9]{1,5}', value) for value in words):
+            raise ValueError(f'Use {usage} with nonnegative pixel coordinates')
+        coordinates = tuple(map(int, words))
         previous = self.dimensions
         width, height = self.screenshot()
-        if previous is None or previous != (width, height):
-            raise ValueError('Display size changed; inspect the new screenshot before clicking')
-        x, y = map(int, words[:2])
-        if not (0 <= x < width and 0 <= y < height):
-            raise ValueError('Click coordinates are outside the captured framebuffer')
+        if previous != (width, height):
+            raise ValueError('Display size changed; inspect the new screenshot before sending pointer input')
+        if any(x >= width or y >= height for x, y in zip(coordinates[::2], coordinates[1::2])):
+            raise ValueError(f'{operation.capitalize()} coordinates are outside the captured framebuffer')
+        return coordinates, width, height
+
+    def move_pointer(self, x, y, width, height):
         self.qmp.command('input-send-event', {'events': [
             {'type': 'abs', 'data': {'axis': 'x', 'value': round(x * 32767 / (width - 1))}},
             {'type': 'abs', 'data': {'axis': 'y', 'value': round(y * 32767 / (height - 1))}},
         ]})
+
+    def pointer_button(self, button, down):
+        self.qmp.command('input-send-event', {'events': [{'type': 'btn', 'data': {'down': down, 'button': button}}]})
+
+    def click(self, argument):
+        words = argument.split()
+        usage = 'click X Y [left|middle|right]'
+        if len(words) not in (2, 3):
+            raise ValueError(f'Use {usage} with nonnegative pixel coordinates')
+        button = words[2] if len(words) == 3 else 'left'
+        if button not in ('left', 'middle', 'right'):
+            raise ValueError('Unsupported pointer button')
+        (x, y), width, height = self.pointer_coordinates(words[:2], 'click', usage)
+        self.move_pointer(x, y, width, height)
         try:
-            self.qmp.command('input-send-event', {'events': [{'type': 'btn', 'data': {'down': True, 'button': button}}]})
+            self.pointer_button(button, True)
             time.sleep(0.10)
         finally:
-            self.qmp.command('input-send-event', {'events': [{'type': 'btn', 'data': {'down': False, 'button': button}}]})
+            self.pointer_button(button, False)
         self.audit('click', x=x, y=y, button=button, width=width, height=height)
+
+    def drag(self, argument):
+        words = argument.split()
+        usage = 'drag X1 Y1 X2 Y2'
+        if len(words) != 4:
+            raise ValueError(f'Use {usage} with nonnegative pixel coordinates')
+        (x1, y1, x2, y2), width, height = self.pointer_coordinates(words, 'drag', usage)
+        self.move_pointer(x1, y1, width, height)
+        try:
+            self.pointer_button('left', True)
+            time.sleep(0.10)
+            self.check_time()
+            self.move_pointer(x2, y2, width, height)
+            time.sleep(0.10)
+        finally:
+            self.pointer_button('left', False)
+        self.audit('drag', x1=x1, y1=y1, x2=x2, y2=y2, button='left', width=width, height=height)
 
     def execute(self, line):
         self.check_time()
@@ -575,6 +654,8 @@ class DesktopSession:
                 self.key_chord(keys)
         elif command == 'click':
             self.click(argument)
+        elif command == 'drag':
+            self.drag(argument)
         else:
             raise ValueError('Unknown command; use help')
         return True
@@ -771,6 +852,7 @@ def session_mode(source):
 def launch(args, iso, qemu, qimg, firmware, datadir, output, source=None):
     require_source_firmware(args, source)
     require_accelerator(args)
+    measurement, measurement_evidence = measurement_script_input(args, source)
     env = environment(output)
     uefi = (prepare_uefi(output, env, source, profile=args.firmware_profile)
             if args.firmware_profile in UEFI_PROFILES else None)
@@ -806,6 +888,8 @@ def launch(args, iso, qemu, qimg, firmware, datadir, output, source=None):
               'started_unix': time.time(), 'captures': [], 'boot_verified': False,
               'login_verified': False, 'install_verified': False, 'workflows_verified': False,
               'outcome': 'starting', 'timeout_seconds': args.timeout}
+    if measurement_evidence is not None:
+        result['measurement_script'] = measurement_evidence
     process = qmp = None
     exit_code = 1
     with fresh(output / 'qmp-events.jsonl').open('x') as events, fresh(output / 'commands.jsonl').open('x') as commands, fresh(output / 'qemu.log').open('x') as log:
@@ -817,12 +901,18 @@ def launch(args, iso, qemu, qimg, firmware, datadir, output, source=None):
                 baseline_unchanged(source)
             if uefi:
                 firmware_sources_unchanged(uefi)
-            process = subprocess.Popen(command, env=env, cwd=output, stdout=log, stderr=subprocess.STDOUT)
+            process = start_qemu(command, env, output, log, measurement)
             write_new(output / 'run.json', {**result, 'command': command, 'pid': process.pid})
             print(json.dumps({'output': str(output), 'pid': process.pid}), flush=True)
             qmp.handshake()
             session = DesktopSession(qmp, process, output, result, deadline, commands)
-            result['outcome'] = session.loop()
+            try:
+                result['outcome'] = session.loop()
+            except QMPResponseTimeout as error:
+                if qmp.guest_shutdown_event is None or process.poll() != 0:
+                    raise
+                result.update(outcome='guest-exited', guest_shutdown_event=qmp.guest_shutdown_event,
+                              qmp_shutdown_timeout=str(error))
             exit_code = 0 if process.poll() in (None, 0) else 1
         except SessionTimeout:
             result['outcome'] = 'timed-out-not-certified'

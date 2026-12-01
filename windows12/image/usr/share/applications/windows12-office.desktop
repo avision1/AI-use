@@ -2,10 +2,10 @@
 Type=Application
 Name=Microsoft 365 (web)
 Comment=Official Microsoft web service; requires internet and an eligible account
-Exec=/usr/local/bin/windows12-webapp office
+Exec=/usr/local/bin/windows12-webapp office --desktop-entry
 TryExec=/usr/local/bin/windows12-webapp
 Icon=applications-office
 Terminal=false
-Categories=Office;Network;
+Categories=Office;
 StartupNotify=true
 StartupWMClass=windows12-office

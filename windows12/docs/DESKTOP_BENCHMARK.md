@@ -67,6 +67,34 @@ stat -c '%s %n' "$iso"
 
 For the Fedora image, use the release page's linked `Fedora-KDE-45-1.4-x86_64-CHECKSUM` and the Fedora 45 signing certificate with fingerprint `4F50A6114CD5C6976A7F1179655A4B02F577861E`. Use Fedora's signed-checksum procedure to verify the actual download. [Fedora signed checksum](https://dl.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-45-1.4-x86_64-CHECKSUM) · [Fedora verification instructions and fingerprints](https://fedoraproject.org/security/)
 
+### Preliminary download-size comparison
+
+On 2026-11-30 UTC, HTTPS `HEAD` requests returned status 200 and an exact `Content-Length` for each pinned filename, with no content encoding. Each release server or mirror published the matching SHA-256 in its checksum manifest. The Debian KDE download also matched its signed manifest and the length below. The other six lengths are server-reported pending image verification.
+
+| Peer edition | Server-reported bytes | ISO endpoint |
+| --- | ---: | --- |
+| Linux Mint 22.3 Cinnamon | 3,091,660,800 | [Mint mirror](https://mirrors.edge.kernel.org/linuxmint/stable/22.3/linuxmint-22.3-cinnamon-64bit.iso) |
+| Fedora 45 KDE Plasma Desktop | 3,543,603,200 | [Fedora release server](https://dl.fedoraproject.org/pub/fedora/linux/releases/45/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso) |
+| Zorin OS 18.1 Core | 3,909,091,328 | [Zorin mirror](https://mirrors.edge.kernel.org/zorinos-isos/18/Zorin-OS-18.1-Core-64-bit.iso) |
+| Debian 13.8 KDE Live | 4,206,968,832 | [Debian mirror](https://ftp.fau.de/debian-cd/current-live/amd64/iso-hybrid/debian-live-13.8.0-amd64-kde.iso) |
+| Kubuntu 26.04.1 LTS Desktop | 5,072,990,208 | [Kubuntu release server](https://cdimage.ubuntu.com/kubuntu/releases/26.04/release/kubuntu-26.04.1-desktop-amd64.iso) |
+| Xubuntu 26.04.1 LTS Desktop | 5,186,390,016 | [Xubuntu release server](https://cdimage.ubuntu.com/xubuntu/releases/26.04/release/xubuntu-26.04.1-desktop-amd64.iso) |
+| Ubuntu 26.04.1 LTS Desktop | 6,482,409,472 | [Ubuntu release server](https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso) |
+
+The seven-peer median is **4,206,968,832 bytes** and the mean rounds to **4,499,016,265 bytes**. The verified local Preview6 ISO is **3,570,057,216 bytes**, 15.14% below the peer median and 20.65% below the peer mean. This puts Preview6 third smallest of the eight images and smaller than five of the seven peers on download size. Installed storage, runtime performance and usability remain separate measurements. [Preview6 build evidence](../HANDOFF.md#preview6-iso-export-and-audit--2026-11-29)
+
+The verified Preview7 ISO is **3,375,759,360 bytes**, 19.76% below the peer median. It is smaller than six of seven peers’ reported download sizes. Linux Mint is smaller by 284,098,560 bytes. [Preview7 build evidence](../HANDOFF.md#preview7-resource-and-desktop-candidate--2026-11-29)
+
+The audited Preview9 ISO is **3,315,400,704 bytes**, 60,358,656 bytes smaller than Preview7 and 21.19% below the peer median. Linux Mint is smaller by 223,739,904 bytes. Preview9 remains second smallest of the eight images in this comparison. Changes to the installed package set include the GCC omission, PCC fallback and a LibreOffice update. [Preview9 build evidence](../HANDOFF.md#preview9-optimization-restart--2026-11-30)
+
+The audited Preview10 ISO is **2,977,595,392 bytes**. It is 337,805,312 bytes smaller than Preview9, 29.22% below the seven-peer median, and 114,065,408 bytes smaller than the closest peer, Linux Mint Cinnamon. Preview10 is the smallest download among these eight images. Its installed resource use and comparative usability still require the paired measurements below. [Preview10 build evidence](../HANDOFF.md#preview9-optimization-restart--2026-11-30)
+
+### Debian KDE install pilot
+
+The signed Debian KDE image reached the stock Plasma live desktop offline with two KVM vCPUs and 4 GiB RAM. The guest reported Secure Boot enabled and integrity lockdown. Welcome Center opened and IBus displayed a Wayland setup notification. The pilot used 4 GiB for installation and planned a 2 GiB installed measurement. The common-profile repetitions below are still pending.
+
+The disposable disk reached the host file-size guard at 10,937,127,936 bytes during Calamares. QEMU logged 295 `File too large` write errors before Calamares reported its random-seed creation failure. The installed sample is unavailable, and the attempt is excluded from benchmark scores. Evidence remains in `artifacts/benchmark-debian-kde-13.8-calamares/`, including screens 0005, 0031 and 0035, the Calamares and QMP logs, and the disk retirement receipt. Allow additional storage headroom before retrying the unchanged image.
+
 ## Performance and storage
 
 Use the same KVM host, two vCPUs, UEFI profile, VirtIO display and disk, fixed screen resolution, and an equally sized sparse guest disk. Start with 8 GiB RAM for the install and the common performance profile. Measure the installed system again at 4 GiB and 2 GiB to see how it behaves under memory pressure. Record any failure to install, boot or complete an operation at the tier where it happens. Ubuntu's published 6 GB recommendation for a comfortable desktop experience motivates having a common profile above 4 GiB. [Ubuntu 26.04 release notes](https://documentation.ubuntu.com/release-notes/26.04/)
@@ -81,6 +109,47 @@ Use each desktop's standard installation, filesystem, swap defaults, and display
 | Responsiveness under typical use | Measure cold and warm launch of the default browser, file manager and document editor, and task readiness under a fixed browser and document workload. Keep load, fixtures, and input sequence fixed. Where enough events are available, report p95 response latency with the event count. |
 
 Linux exposes memory headroom in `MemAvailable` and time stalled on CPU, memory and I/O in `/proc/pressure`. Use both to tell whether a smaller footprint makes the desktop more responsive under load. [Linux `/proc` reference](https://docs.kernel.org/filesystems/proc.html) · [Linux pressure-stall reference](https://docs.kernel.org/accounting/psi.html)
+
+The read-only [guest sampler](../scripts/measure-desktop.py) emits twelve five-second samples as JSON. It records the guest root filesystem, so record other persistent system mounts and reserved swap separately for the storage comparison. The optional PSS snapshot runs after sampling and covers readable processes owned by the measuring user.
+
+For an offline installed review, add `--measurement-script` to `manual-disk-review.py`. The tool offers only the sampler through a read-only firmware entry, and its run record includes the entry name, size and SHA-256. The guest needs the `qemu_fw_cfg` kernel driver. In a guest terminal, load the module if necessary, copy the sampler as your regular user and compare its size and checksum to the run record before running it.
+
+```sh
+sudo modprobe qemu_fw_cfg
+scratch=$(mktemp -d)
+sudo cat /sys/firmware/qemu_fw_cfg/by_name/opt/windows12/measure-desktop.py/raw > "$scratch/measure-desktop.py"
+wc -c "$scratch/measure-desktop.py"
+sha256sum "$scratch/measure-desktop.py"
+python3 -B "$scratch/measure-desktop.py" --pss > "$scratch/idle.json"
+```
+
+If a peer kernel lacks this driver, copy the same checksummed sampler with the test fixtures before measuring and record the transfer setup. Keep the same sampling options on every guest.
+
+Stage the sampler and fixtures before the timed sign-in where possible. Use the guest logind session's `TimestampMonotonic` for a reproducible scheduling anchor. Record actual sample endpoints at two and ten minutes. Leave the default screen locker enabled, and record each window as unlocked, locked, or transitional. Compare windows in the same stable state. In Plasma, query `org.freedesktop.ScreenSaver.GetActive` without autoactivation before and after each window and log `ActiveChanged` events during it. Keep instrumentation identical in both guests. Send keyboard, pointer and screenshot requests outside either sampling window, and transfer the completed reports afterward.
+
+From the project directory, pass the two saved reports to the read-only comparator in baseline, candidate order. Use reports from the same login time point.
+
+```sh
+python3 -B scripts/compare-desktop-samples.py baseline-2m.json candidate-2m.json
+```
+
+The JSON output records profile differences, observed sample timing, medians, ranges and candidate-minus-baseline deltas. PSI growth covers the span between the first and last samples. Swap use is a byte count. Each input covers one pilot run. Verify VM settings, login timing and network state from the run records.
+
+### Per-user idle A/B test
+
+Start each run in a fresh disposable child of the same installed baseline, with the ISO detached and the same 2 GiB KVM Wayland profile. Keep baseline autostart intact. In the candidate guest, as the test user, create an override for one entry before the measured sign-in. Run the bridge test in a separate child by changing only the `entry` value.
+
+```sh
+entry=org.kde.kdeconnect.daemon.desktop
+# For the separate bridge trial, use org.kde.xwaylandvideobridge.desktop.
+autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+mkdir -p "$autostart"
+(set -C; printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Hidden=true' > "$autostart/$entry")
+```
+
+Keep the packages and their activation files installed. For a KDE Connect on-demand trial, also set the KDE Connect system tray entry to **Disabled** in the test account before the measured sign-in. The tray widget can start the daemon through D-Bus. Record time from login submission until the launcher responds. Before opening either service, check whether its process starts on its own and sample each offline session for 60 seconds at two and ten minutes with `--pss`. Check the process or bus-name ownership without calling the service. Compare each time point independently and check again after opening Dolphin on the KDE Connect trial. [XDG Autostart](https://specifications.freedesktop.org/autostart/latest/) · [KDE Connect activation entry](https://raw.githubusercontent.com/KDE/kdeconnect-kde/v25.04.2/daemon/org.kde.kdeconnect.service.in)
+
+Run the functional checks separately from idle sampling. Check Wi-Fi connection and reconnection on a Wi-Fi-capable device. For KDE Connect, use the same reachable LAN and test device in both runs. Open KDE Connect from the menu and check that the daemon starts if absent. Pair, transfer a file each way, then verify paired reconnect and incoming transfers after a fresh login. For the bridge, use normal app controls to test native Wayland sharing and an X11 capture client under Wayland. Verify the permission prompt and live shared content. Use a manual bridge launch for diagnosis if needed. Change a shipping default only after the normal workflows pass and at least three interleaved pairs show a repeatable benefit without a login regression. [XWayland Video Bridge documentation](https://sources.debian.org/src/xwaylandvideobridge/0.4.0-2/README.md)
 
 ## Windows migration tasks
 

@@ -2,10 +2,10 @@
 Type=Application
 Name=PowerPoint (web)
 Comment=Official Microsoft web service; requires internet and an eligible account
-Exec=/usr/local/bin/windows12-webapp powerpoint
+Exec=/usr/local/bin/windows12-webapp powerpoint --desktop-entry
 TryExec=/usr/local/bin/windows12-webapp
 Icon=x-office-presentation
 Terminal=false
-Categories=Office;Network;
+Categories=Office;
 StartupNotify=true
 StartupWMClass=windows12-powerpoint
