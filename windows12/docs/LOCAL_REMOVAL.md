@@ -1,5 +1,17 @@
 # Local removal and GitHub archive
 
+## Restore Preview10 from another computer
+
+Clone `https://github.com/avision1/AI-use.git` and work in `windows12/`. The source on `main` contains the build scripts, pinned inputs, desktop defaults, tests and validation instructions. Use the GitHub account with access to the draft to download its assets. [Windows12 draft archive](https://github.com/avision1/AI-use/releases/tag/untagged-5b3c9e6e3c2993a2d8b8)
+
+`windows12-preview-media-manifest.json` gives the ordered parts, exact size and SHA-256 for each preserved ISO and QA disk archive. Its own SHA-256 is `4dbec822d569e6ab10dc8cbc4092714bc735bb0ae36b36556a69cee9f484edef`. Verify each required part against `windows12-preview-media-SHA256SUMS`, concatenate the parts in manifest order, and verify the assembled file. For QA disks, decode the assembled Zstandard file and check the decoded size and SHA-256 in the `decompression` entry. Place any restored file at its recorded project-relative path if reusing the original harness logs or NVRAM.
+
+`windows12-preview10-evidence.tar.gz` contains the frozen build inputs and firmware records for the recorded Preview5, 6, 7, 9 and 10 runs, plus the Preview10 installation, font and resource checks. `windows12-full-stop-qa-captures.tar.zst` contains the test-VM captures and their per-file checksum manifest. The original Preview5 and Preview6 ISOs use the separate `archive-manifest.json` in the same draft. Preserve the distinction when selecting parts for restoration.
+
+Follow [the build runbook](../RUNBOOK.md) to build from source in an isolated VM. Fetch the builder base from the Debian URL pinned in `build/builder-image.lock.json` and verify the recorded checksums. Use the archived ISO for an exact copy of a released preview. A fresh build from package mirrors can select newer packages.
+
+## November 6 archival checkpoint
+
 The user explicitly requested deletion of all local Windows12 project files and thread-created build tooling, while keeping the continue skill. This overrides prior retention and resume guidance. No target package installation, host package installation, physical-disk change or boot-setting modification was performed; all image tooling and writable build state were contained in windows12.
 
 Source and current memory are on GitHub main. The draft release `windows12-local-archive-20261106` preserves the earlier preview ISO split into four numeric parts, the pinned pristine upstream Debian cloud image, `windows12-evidence-and-inputs.tar.gz`, `archive-manifest.json` and `SHA256SUMS`. All assets must be verified before deleting local state. The release is an archive, not a corrected distribution release.
