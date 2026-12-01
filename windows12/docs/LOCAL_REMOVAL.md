@@ -10,6 +10,8 @@ Clone `https://github.com/avision1/AI-use.git` and work in `windows12/`. The sou
 
 `windows12-installed-recovery-records.tar.gz` contains the project-generated firmware and installed review records, including the Preview9 shutdown event log. Its SHA-256 is `45cd8ed349f26f91d9de68de4f6725483214ab9601f6bdde9eab2236d9685e56`. The exact built Preview10 desktop package is `windows12-preview10-desktop-overlay.deb`, SHA-256 `138ebff0f29ecbb4cad0617245368459476fb003c539c4fa559268f7e1eeece1`.
 
+`windows12-historical-source-checkpoints.tar.gz` contains the frozen `clockfix-002`, `clockfix-003`, and Preview8 source snapshots and their own checksums. Its SHA-256 is `d838dcc63f2c2e56955bf98713d3646513958055ba928f09d7425d16e4ce669d`.
+
 Follow [the build runbook](../RUNBOOK.md) to build from source in an isolated VM. Fetch the builder base from the Debian URL pinned in `build/builder-image.lock.json` and verify the recorded checksums. Use the archived ISO for an exact copy of a released preview. A fresh build from package mirrors can select newer packages.
 
 ## November 6 archival checkpoint
