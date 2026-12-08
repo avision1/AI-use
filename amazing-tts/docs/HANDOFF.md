@@ -1,3 +1,9 @@
+# FanMTL importer checkpoint — 2026-12-08
+
+FanMTL book links now work in the same CLI and web workflow as NovelPing. FanMTL discovery validates and caches the paginated chapter index. Chapter extraction preserves the original paragraphs for script validation and review.
+
+Verification: 59 automated tests passed. The live FanMTL CLI smoke test indexed 398 chapters for the supplied novel and cached Chapter 1 with 106 paragraphs. The proofreading test used a stand-in model and verified that edits were saved to the script while the cached source stayed intact. Live Gemini and Google Cloud integration still require project configuration.
+
 # Checkpoint — 2026-10-24, lightweight-agent novel preview
 
 ## Scope and standing authorization

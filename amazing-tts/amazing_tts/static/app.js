@@ -17,7 +17,7 @@ async function api(path, options = {}) {
       target = '/data/' + match[1] + (match[2] ? '/' + match[2] + '/' + match[3] + '.json' : '/book.json');
     }
     const response = await fetch(target, {cache: 'no-store'});
-    if (!response.ok) throw Error('This chapter has not been cached yet. Open its NovelPing link or refresh after import finishes.');
+    if (!response.ok) throw Error('This chapter has not been cached yet. Open the source link or refresh after import finishes.');
     try { return await response.json(); } catch { throw Error('This chapter is still being imported. Please refresh shortly.'); }
   }
   options.headers = {...options.headers};
@@ -97,7 +97,7 @@ async function readChapter(n) {
   const c = (data.catalog || data.chapters).find(c => c.number === n), index = data.chapters.findIndex(c => c.number === n);
   try {
     const original = await api(`/api/books/${selected}/text/${n}`); if (readingChapter !== n) return;
-    pane.innerHTML = `<div class="reading-tools"><span class="tag">CHAPTER ${n}</span><div>${index >= 0 ? '<button id="listenChapter">▶ Listen to saved recording</button> <button id="scriptToggle">Show audiobook script</button>' : ''} <a href="${escape(original.url)}" target="_blank" rel="noopener">NovelPing ↗</a></div></div><h2 style="margin-top:20px">${escape(c.title)}</h2><div class="meta" id="readingMode">Original chapter · cached after first read</div><div class="prose" id="readingText"></div>`;
+    pane.innerHTML = `<div class="reading-tools"><span class="tag">CHAPTER ${n}</span><div>${index >= 0 ? '<button id="listenChapter">▶ Listen to saved recording</button> <button id="scriptToggle">Show audiobook script</button>' : ''} <a href="${escape(original.url)}" target="_blank" rel="noopener">Open source ↗</a></div></div><h2 style="margin-top:20px">${escape(c.title)}</h2><div class="meta" id="readingMode">Original chapter · cached after first read</div><div class="prose" id="readingText"></div>`;
     function showOriginal() { $('readingText').innerHTML = original.text.split('\n\n').map(p => `<p>${escape(p)}</p>`).join(''); $('readingMode').textContent = 'Original chapter · cached after first read'; }
     showOriginal(); let scriptVisible = false;
     if (index >= 0) {
@@ -112,7 +112,7 @@ async function readChapter(n) {
       };
     }
     pane.scrollIntoView({behavior: 'smooth', block: 'start'});
-  } catch (e) { pane.innerHTML = `<p class="reader-error">${escape(e.message)}</p><a href="${escape(c.url)}" target="_blank" rel="noopener">Open this chapter on NovelPing ↗</a>`; }
+  } catch (e) { pane.innerHTML = `<p class="reader-error">${escape(e.message)}</p><a href="${escape(c.url)}" target="_blank" rel="noopener">Open this chapter at the source ↗</a>`; }
 }
 async function loadReview() {
   try {

@@ -1,6 +1,6 @@
 # Amazing TTS
 
-A shared novel audiobook website and a portable Python engine. Paste a NovelPing book URL; import chapters, adapt each whole chapter with Gemini, assign persistent character voices, generate local Kokoro speech, and play cached recordings. The Google Cloud deployment shares one edition of each book across listeners.
+A shared novel audiobook website and a portable Python engine. Paste a NovelPing or FanMTL book URL to import chapters, proofread and adapt each whole chapter with Gemini, assign persistent character voices, generate local Kokoro speech, and play cached recordings. The Google Cloud deployment shares one edition of each book across listeners.
 
 **Status:** working local engine and website; 55 automated tests, live two-chapter scraping, real Kokoro speech/cache smoke test, and desktop/mobile browser checks passed. Google Cloud adapters and deployment files are implemented but not deployed or integration-tested against a real cloud project. See docs/HANDOFF.md.
 
@@ -41,6 +41,8 @@ amazing-tts approve 'https://novelping.com/book/invincible-starting-from-the-nin
 ```
 
 Repeat `run` with the same URL to resume. `--start`/`--limit` choose the range; scripts must be prepared in order. Use `--data PATH` to choose storage. Web chapter count means “generate through chapter N,” not “add N chapters.”
+
+For FanMTL, use the book's `https://www.fanmtl.com/novel/<slug>.html` URL. The `?tab=chapters` version also works. First import indexes the paginated chapter list. `fetch` saves source text and `prepare` runs the existing proofreading and script-validation workflow without generating audio.
 
 ## Persistent artifacts
 
