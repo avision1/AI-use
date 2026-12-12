@@ -123,7 +123,8 @@ class BuilderProfileTests(unittest.TestCase):
         module = runpy.run_path(str(PROJECT / 'scripts/build-vm.py'), run_name='builder_cli_profiles')
         function = module['main']
         namespace = function.__globals__
-        for arguments in [('--compact',), ('--compact', '--prepare'), ('--fresh-run', 'new', '--resume'), ('--fresh-run', 'new', '--probe'),
+        for arguments in [('--graphical-only',), ('--fresh-run', 'new', '--compact', '--graphical-only'),
+                          ('--compact',), ('--compact', '--prepare'), ('--fresh-run', 'new', '--resume'), ('--fresh-run', 'new', '--probe'),
                           ('--accelerator', 'kvm', '--cpu-profile', 'host'),
                           ('--fresh-run', '../old'), ('--cpu-profile', 'max,-smp'),
                           ('--vcpus', '4'), ('--probe', '--vcpus', '4'),

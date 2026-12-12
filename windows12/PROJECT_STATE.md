@@ -1,5 +1,9 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Preview12b verified — 2026-12-11
+
+The 2,659,762,176-byte dual-installer ISO retains both initrds and uses XZ with x86 filtering. Both Plasma and the optional IceWM desktop worked in a 2 GiB VM. IceWM met the half-RAM target for the idle pilot. See [measurements](docs/RESOURCE_EFFICIENCY.md#preview12b-installed-desktop-comparison--2026-12-11). The half-ISO and general speed targets remain open.
+
 ## Preview11b review closed — 2026-12-11
 
 The local hybrid image reached Plasma on BIOS and UEFI Secure Boot virtual USB devices and completed the separate offline DVD installation and installed review. All guests stopped. See the [current handoff](HANDOFF.md#preview11b-delivery--2026-12-11). The ISO is 9.46% smaller than Preview10. The pilot does not show half RAM or double performance. No physical hardware certification.

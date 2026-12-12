@@ -1,5 +1,11 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview12b verified and Preview13 build — 2026-12-11
+
+Preview12b is the retained local ISO. `(cd artifacts/vm-build-preview12b && sha256sum -c SHA256SUMS)` passed. The verified SHA-256 is `ce268074baf56d1bc05bf7dbf87151b74774b4e23dd110d556928b53c7f9a421`. Offline Calamares completed under Secure Boot. Both installed desktop choices booted from disk, and emulated Secure Boot USB reached live Plasma. The old 11b ISO and stopped 12b disposable disks were retired. Keep the measurements and last working ISO. [Results](docs/RESOURCE_EFFICIENCY.md#preview12b-installed-desktop-comparison--2026-12-11)
+
+Preview13 uses `--graphical-only`, which creates an independent offline APT repository for Calamares. Source `c2babeb31da1959144addd131109d41e6e1bcd887709027634d9b98aa4b09d95` passed 144 guest tests. Inspect `.work/preview13.log`, `artifacts/vm-build-preview13/build.exit`, QMP and runner lock before any new launch. After verified export run `python3 -B scripts/audit-iso.py artifacts/vm-build-preview13/windows12-amd64-preview.iso --source-archive .work/builder/runs/preview13/checks.tar --output artifacts/audit-preview13 --in-place`. Require real offline installation and disk startup.
+
 ## Preview12b boot correction — 2026-12-11
 
 Preview12 booted live and Calamares completed, but the installed disk failed to mount root. The installed initrd link pointed to a missing file. The expanded audit reproduced this failure in `artifacts/audit-preview12-negative/result.json` and passed Preview11b in `artifacts/audit-preview11b-bootpair/`. The stopped Preview12 virtual disks and rejected ISO were retired. Keep Preview11b.

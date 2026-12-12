@@ -296,6 +296,7 @@ class DesktopAssetTests(unittest.TestCase):
         self.assertEqual(
             dict(parser["Default Applications"]),
             {
+                "application/pdf": "okularApplication_pdf.desktop;",
                 "text/html": "chromium.desktop;firefox-esr.desktop;",
                 "x-scheme-handler/http": "chromium.desktop;firefox-esr.desktop;",
                 "x-scheme-handler/https": "chromium.desktop;firefox-esr.desktop;",
@@ -497,7 +498,8 @@ class LightSessionTests(unittest.TestCase):
     def test_icewm_defaults_are_separate_and_packaged(self):
         config = IMAGE / "etc/skel/.config/icewm"
         package = runpy.run_path(str(PROJECT / "scripts/package-desktop.py"), run_name="light_package")
-        for name in ("preferences", "menu", "keys", "toolbar", "startup"):
+        self.assertIn('XDG_MENU_PREFIX="plasma-"', (config / "env").read_text().splitlines())
+        for name in ("preferences", "menu", "keys", "toolbar", "startup", "env"):
             path = config / name
             self.assertIn(("/" + str(path.relative_to(IMAGE))).encode(), package["CONFFILES"].splitlines())
             self.assertTrue(path.stat().st_size)

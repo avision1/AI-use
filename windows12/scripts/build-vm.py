@@ -108,7 +108,9 @@ def main():
  global OUT,WORK
  WORK=BASE_WORK;OUT=bounded(ROOT/'artifacts/vm-build')
  ap=argparse.ArgumentParser(description=__doc__)
- ap.add_argument('--compact',action='store_true',help='Fresh dual-installer media with firmware in the live filesystem only')
+ media=ap.add_mutually_exclusive_group()
+ media.add_argument('--graphical-only',action='store_true',help='Fresh Calamares media with its own offline boot package pool')
+ media.add_argument('--compact',action='store_true',help='Fresh dual-installer media with firmware in the live filesystem only')
  ap.add_argument('--prepare',action='store_true',help='Download checksum-verified official builder image only')
  ap.add_argument('--probe',action='store_true',help='Run QEMU TCG firmware for 10s with no disk/network')
  ap.add_argument('--resume',action='store_true',help='Resume an existing VM disk, not a new build')
@@ -125,7 +127,7 @@ def main():
  ap.add_argument('--vcpus',type=int,choices=(2,4),default=2,help='Guest CPU count; 4 requires a fresh KVM build')
  args=ap.parse_args()
  if args.fresh_run is not None and any((args.prepare,args.probe,args.resume,args.continue_package_stage,args.refresh_package_catalogs,args.package_stage,args.plan_package_downloads,args.inspect_resume,args.continue_after_bootstrap,args.refresh_target_indexes)):ap.error('--fresh-run supports only a NEW full build; no preparation, probe, stage or resume')
- if args.compact and not args.fresh_run:ap.error("--compact requires --fresh-run")
+ if (args.compact or args.graphical_only) and not args.fresh_run:ap.error("Media profiles require --fresh-run")
  if args.vcpus != 2 and (args.fresh_run is None or args.accelerator != 'kvm'):
   ap.error('--vcpus 4 requires --fresh-run and --accelerator kvm')
  try:
@@ -405,7 +407,7 @@ def main():
  export_token=secrets.token_hex(32)
  seed_prefix='/'+secrets.token_urlsafe(16)+'/'
  expected_authorization='Bearer '+export_token
- runner=['env','WINDOWS12_MEDIA='+('compact' if args.compact else 'dual'),'WINDOWS12_BUILD_SOURCE_SHA256='+source_hash,'WINDOWS12_BUILD_EXPORT_TOKEN='+export_token]
+ runner=['env','WINDOWS12_MEDIA='+('graphical' if args.graphical_only else 'compact' if args.compact else 'dual'),'WINDOWS12_BUILD_SOURCE_SHA256='+source_hash,'WINDOWS12_BUILD_EXPORT_TOKEN='+export_token]
  if proxy_guest:runner+=['http_proxy='+proxy_guest,'https_proxy='+proxy_guest,'HTTP_PROXY='+proxy_guest,'HTTPS_PROXY='+proxy_guest,'no_proxy=10.0.2.2,127.0.0.1,localhost','NO_PROXY=10.0.2.2,127.0.0.1,localhost']
  user_data+='runcmd:\n  - [ update-ca-certificates ]\n  - '+json.dumps(runner+['bash','/root/build.sh'])+'\n'
  seed={
@@ -490,7 +492,7 @@ def main():
    smbios.flush()
    descriptor=smbios.fileno()
    cmd=common+['-qmp','pipe:'+str(qmp),'-serial','stdio','-drive',f'file={disk},if=virtio,format=qcow2,discard=unmap','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0,romfile=','-smbios','file=/proc/self/fd/'+str(descriptor)]
-   output_file(OUT/'run.json').write_text(json.dumps({'command':cmd,'disk':str(disk),'output':str(OUT),'fresh_run':args.fresh_run,'compact':args.compact,'run_work':str(WORK),'accelerator':args.accelerator,'cpu_profile':args.cpu_profile,'active_run_nonce':active_record['nonce'] if active_record else None,'resume':args.resume,'package_stage_only':bool(args.continue_package_stage),'package_stage_nonce':package_stage_nonce,'package_stage_inputs':package_inputs.provenance if package_inputs is not None else None,'stage_inputs_helper_sha256':stage_inputs_hash,'package_planning':args.plan_package_downloads,'catalog_refresh':args.refresh_package_catalogs,'catalog_refresh_helper_sha256':catalog_refresh_hash,'catalog_refresh_nonce':catalog_refresh_nonce,'planning_helper_sha256':planning_hash,'planning_nonce':planning_nonce,'inspection':args.inspect_resume,'package_stage_inspection':args.package_stage,'inspection_helper_sha256':inspection_hash,'inspection_nonce':inspection_nonce,'continue_after_bootstrap':args.continue_after_bootstrap,'refresh_target_indexes':args.refresh_target_indexes,'recovery_nonce':recovery_nonce,'recovery_helper_sha256':recovery_hashes,'guest_recipe_sha256':guest_recipe_hash,'source_sha256':source_hash,'artifact_authorization':'per-run bearer from private NoCloud seed','proxy_guest':proxy_guest,'proxy_transport':proxy_transport.provenance,'proxy_helper_sha256':proxy_helper_hash,'host_wrapper_sha256':HOST_WRAPPER_SHA256},indent=2)+'\n')
+   output_file(OUT/'run.json').write_text(json.dumps({'command':cmd,'disk':str(disk),'output':str(OUT),'fresh_run':args.fresh_run,'compact':args.compact,'graphical_only':args.graphical_only,'run_work':str(WORK),'accelerator':args.accelerator,'cpu_profile':args.cpu_profile,'active_run_nonce':active_record['nonce'] if active_record else None,'resume':args.resume,'package_stage_only':bool(args.continue_package_stage),'package_stage_nonce':package_stage_nonce,'package_stage_inputs':package_inputs.provenance if package_inputs is not None else None,'stage_inputs_helper_sha256':stage_inputs_hash,'package_planning':args.plan_package_downloads,'catalog_refresh':args.refresh_package_catalogs,'catalog_refresh_helper_sha256':catalog_refresh_hash,'catalog_refresh_nonce':catalog_refresh_nonce,'planning_helper_sha256':planning_hash,'planning_nonce':planning_nonce,'inspection':args.inspect_resume,'package_stage_inspection':args.package_stage,'inspection_helper_sha256':inspection_hash,'inspection_nonce':inspection_nonce,'continue_after_bootstrap':args.continue_after_bootstrap,'refresh_target_indexes':args.refresh_target_indexes,'recovery_nonce':recovery_nonce,'recovery_helper_sha256':recovery_hashes,'guest_recipe_sha256':guest_recipe_hash,'source_sha256':source_hash,'artifact_authorization':'per-run bearer from private NoCloud seed','proxy_guest':proxy_guest,'proxy_transport':proxy_transport.provenance,'proxy_helper_sha256':proxy_helper_hash,'host_wrapper_sha256':HOST_WRAPPER_SHA256},indent=2)+'\n')
    with private_serial_log(OUT/'serial.log') as log:
     run(cmd,stdout=log,stderr=subprocess.STDOUT,pass_fds=(descriptor,))
  finally:

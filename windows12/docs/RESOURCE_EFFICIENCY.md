@@ -1,5 +1,23 @@
 # Resource efficiency
 
+## Preview12b installed desktop comparison — 2026-12-11
+
+Two disposable children of the same offline installation ran with Secure Boot, two host-model KVM CPUs, 2 GiB RAM and 2D VirtIO graphics. Both booted from disk, reported a 135 MiB initrd and used manual login. Each sample used twelve five-second intervals with a terminal open. Used RAM is MemTotal minus median MemAvailable.
+
+| Settled pilot | Plasma Wayland | IceWM X11 |
+| --- | ---: | ---: |
+| Used RAM | 1,190 MiB | 439 MiB |
+| Idle CPU | 99.90% | 99.50% |
+| Median swap | 256 KiB | 0 |
+| First PDF export | 1.360 s | 1.227 s |
+| Median of three subsequent exports | 0.596 s | 0.392 s |
+
+IceWM used 63.1% less RAM. Warm export throughput was 1.52× higher. The clocks measured LibreOffice converting a 1,000-line text file to a 17-page PDF. All eight extracted-text digests matched. IceWM ran first and only one boot per session was sampled. Cache state, the compositor and the desktop environment differ. The CPU sample favored Plasma. These numbers apply to the two choices on the same ISO.
+
+In a separate Plasma pilot, converting eight different text documents one at a time took 4.702 seconds. One LibreOffice invocation with all eight and a fresh profile took 1.803 seconds (2.61× throughput). All eight extracted-text hashes matched between methods. This was a shell prototype and the batch ran second. Recheck performance with the packaged Dolphin action. No system-wide 2× improvement is implied.
+
+Evidence is in `artifacts/installed-light-preview12b/` and `artifacts/installed-plasma-preview12b/`. Use each later idle JSON file and the timings at the end of each serial log. IceWM also opened Dolphin with Win+E and locked and unlocked with Win+L. Dolphin initially asked for a PDF handler. After choosing Okular and setting XDG_MENU_PREFIX to plasma-, the PDF opened directly. The Preview13 source seeds both defaults for fresh accounts.
+
 ## Preview11b compact media
 
 The corrected ISO is 2,695,856,128 bytes, down 281,739,264 bytes (9.46%) from Preview10. The compressed live filesystem is 2,165,092,352 bytes. Keeping both installers restored the boot packages. The extra Debian Installer firmware bundle is omitted while live firmware is retained. The verified builder disk occupied 12,824,272,896 bytes at retirement compared with 17,742,565,376 for Preview10. That comparison includes package and media differences as well as discard support. The guest trim report measures ranges issued, not reclaimed physical blocks.

@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""Export local documents in one LibreOffice process, without replacing files."""
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+
+FORMATS = {'.txt', '.odt', '.ods', '.odp', '.odg', '.docx', '.xlsx', '.pptx'}
+
+
+def export(paths):
+    inputs = [Path(path).absolute() for path in paths]
+    if not inputs or len({p.parent for p in inputs}) != 1:
+        raise ValueError('Select documents from one folder.')
+    for path in inputs:
+        if path.suffix.lower() not in FORMATS or not path.is_file():
+            raise ValueError('Select text, OpenDocument or Office documents.')
+    names = [p.with_suffix('.pdf').name for p in inputs]
+    if len(set(name.casefold() for name in names)) != len(names):
+        raise ValueError('Two documents would make the same PDF. Rename one and try again.')
+    parent = inputs[0].parent
+    # The fresh directory also protects other exports running at the same time.
+    with tempfile.TemporaryDirectory(prefix='windows12-office-') as profile:
+        for n in range(1, 1001):
+            destination = parent / ('PDF exports' if n == 1 else f'PDF exports {n}')
+            try:
+                destination.mkdir(mode=0o700)
+                break
+            except FileExistsError:
+                continue
+        else:
+            raise ValueError('Choose another folder for these documents.')
+        try:
+            subprocess.run(['/usr/bin/libreoffice', '-env:UserInstallation=' + Path(profile).as_uri(),
+                            '--headless', '--convert-to', 'pdf', '--outdir', str(destination),
+                            *map(str, inputs)], check=True, stdin=subprocess.DEVNULL)
+            for name in names:
+                with (destination / name).open('rb') as stream:
+                    if stream.read(5) != b'%PDF-':
+                        raise ValueError('Invalid PDF output')
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            try:
+                destination.rmdir()
+            except OSError:
+                pass
+            raise ValueError(f'Some documents could not be exported. Check {destination.name} for completed files.') from exc
+    return destination
+
+
+def main(args):
+    show = args[:1] == ['--show']
+    try:
+        if os.geteuid() == 0:
+            raise ValueError('Use your regular desktop account.')
+        destination = export(args[1:] if show else args)
+    except (ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        if show and os.geteuid() != 0:
+            subprocess.run(['/usr/bin/kdialog', '--title', 'PDF export', '--error', str(exc)])
+        return 1
+    print(destination)
+    if show:
+        subprocess.Popen(['/usr/bin/dolphin', str(destination)])
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

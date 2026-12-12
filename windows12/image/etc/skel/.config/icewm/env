@@ -1,0 +1,2 @@
+# Use the installed KDE application catalog for Dolphin and file associations.
+XDG_MENU_PREFIX="plasma-"

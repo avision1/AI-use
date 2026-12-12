@@ -80,22 +80,28 @@ cd /root/windows12-build
 apt-get clean
 df -h / /root/windows12-build /project-output
 # Keep the installer package pool for offline Calamares GRUB installation.
+installer=live
 binary_firmware=true
 case "${WINDOWS12_MEDIA:-dual}" in
  compact) binary_firmware=false ;;
+ graphical) binary_firmware=false; installer=false ;;
  dual) ;;
  *) echo "Unknown media profile" >&2; exit 64 ;;
 esac
 echo "Extra installer firmware: $binary_firmware"
 lb config --cache false --mode debian --distribution trixie --architectures amd64 \
  --binary-images iso-hybrid --archive-areas 'main contrib non-free non-free-firmware' \
- --debian-installer live --firmware-binary "$binary_firmware" --firmware-chroot true --bootappend-live 'boot=live components username=user hostname=windows12' \
+ --debian-installer "$installer" --firmware-binary "$binary_firmware" --firmware-chroot true --bootappend-live 'boot=live components username=user hostname=windows12' \
  --iso-application 'Windows12 independent Linux preview' \
  --iso-publisher 'AI-use community project' --iso-volume WINDOWS12_PREVIEW \
  --mirror-bootstrap http://deb.debian.org/debian \
  --mirror-chroot http://deb.debian.org/debian \
  --mirror-binary http://deb.debian.org/debian
 mkdir -p config/rootfs config/archives config/package-lists config/includes.chroot config/hooks/live config/packages.chroot
+if [[ "$installer" = false ]]; then
+ apt-get install -y --no-install-recommends apt-utils
+ bash /root/windows12-checks/build/calamares-pool.sh
+fi
 cp "$package" config/packages.chroot/
 # Trixie's Ark extraction dependencies recommend GCC or another C compiler.
 # Keep the archive backends and dpkg-dev. live-build removes this chroot-only pin.

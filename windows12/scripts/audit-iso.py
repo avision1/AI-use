@@ -377,6 +377,9 @@ def audit(args, iso, output, result):
     if not any(p.startswith('/live/vmlinuz') for p in files) or not any(p.startswith('/live/initrd') for p in files):
         raise ValueError('Live kernel/initrd absent from ISO listing')
     result['offline_boot_packages'] = offline_boot_packages(files)
+    if '/dists/trixie/Release' not in files or not any(
+            '/dists/trixie/main/binary-amd64/Packages' + suffix in files for suffix in ('', '.gz', '.xz')):
+        raise ValueError('Offline installation repository metadata missing')
     report = commands.run([xorriso, '-indev', iso, '-report_el_torito', 'plain'])
     # xorriso versions may put report lines on either output stream.
     report += (output / f'command-{commands.count:03d}.stderr').read_bytes()
@@ -448,6 +451,10 @@ def audit(args, iso, output, result):
     required_packages = CORE_PACKAGES
     if '/usr/lib/systemd/zram-generator.conf.d/60-windows12.conf' in overlay:
         required_packages += ('systemd-zram-generator',)
+    if '/etc/skel/.config/icewm/env' in overlay:
+        for item in ('/etc/xdg/menus/plasma-applications.menu', '/usr/share/applications/okularApplication_pdf.desktop'):
+            if item not in entries:
+                raise ValueError('Missing file-association metadata: ' + item)
     if '/etc/skel/.config/icewm/startup' in overlay:
         required_packages += ('icewm', 'xss-lock', 'i3lock', 'dunst', 'network-manager-applet',
                               'nm-connection-editor', 'pasystray')
@@ -518,7 +525,7 @@ def audit(args, iso, output, result):
         if mode[8] == 'w':
             raise ValueError('Managed overlay file is world-writable: ' + path)
         if path in ('/usr/local/bin/windows12-webapp', '/usr/local/bin/windows12-welcome',
-                    '/etc/skel/.config/icewm/startup'):
+                    '/etc/skel/.config/icewm/startup', '/usr/local/bin/windows12-export-pdf'):
             if not all(mode[index] == 'x' for index in (3, 6, 9)) or mode[5] == 'w':
                 raise ValueError('Managed launcher lacks expected execute bits or is group-writable: ' + path)
         actual_bytes = read(path)

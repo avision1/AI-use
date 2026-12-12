@@ -2,3 +2,4 @@
 text/html=chromium.desktop;firefox-esr.desktop;
 x-scheme-handler/http=chromium.desktop;firefox-esr.desktop;
 x-scheme-handler/https=chromium.desktop;firefox-esr.desktop;
+application/pdf=okularApplication_pdf.desktop;
