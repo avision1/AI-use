@@ -41,11 +41,14 @@ def import_book(source, destination, selection):
                 detail = result.stderr.strip().splitlines()
                 raise ValueError(detail[-1][:300] if detail else "Book import failed")
         (folder / "wav").mkdir()
+        (folder / "source-name").write_text(source.name, encoding="utf8")
         folder.rename(destination)
 
 
-def library_app(root, source, edit):
+def library_app(root, source, edit, *, proofread=False):
     root, source = root.resolve(), source.resolve()
+    if proofread:
+        root = root / "proofread"
     if root.is_relative_to(source):
         raise ValueError("Keep the working library outside NovelScraper")
     root.mkdir(parents=True, exist_ok=True)
@@ -69,7 +72,14 @@ def library_app(root, source, edit):
         db = folder / "cast.sqlite3"
         key = folder.name
         title = snapshot(db)[1]["novel_title"]
-        sub = create_app(db, edit=edit, cache=folder / "wav", library=True)
+        book = None
+        if proofread:
+            name = (folder / "source-name").read_text(encoding="utf8")
+            if Path(name).name != name or name in ("", ".", ".."):
+                raise ValueError("Invalid Proofread book folder")
+            book = source / name
+        sub = create_app(db, edit=edit, cache=folder / "wav", library=True,
+                         manifest=folder / "inputs" / "manifest.json", book=book)
         app.mount("/book/" + key, sub)
         books[key] = title, sub
 
@@ -98,8 +108,9 @@ def library_app(root, source, edit):
                 form = "<p>No new books found. Check your NovelScraper mount and refresh.</p>"
         return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1"><title>Library · AmazingTTS</title>
-        <style>{css}</style></head><body><header><strong>AmazingTTS</strong>Local library</header>
-        <main><h1>Your books</h1>{links or '<p>No imported books yet.</p>'}
+        <style>{css}</style></head><body><header><strong>AmazingTTS</strong>{'Proofread · Google Drive' if proofread else 'Standalone · Local library'}</header>
+        <main><h1>Your books</h1>
+        {'<p>Finished audiobooks are copied into each Drive book’s audio folder. Raw files remain unchanged.</p>' if proofread else ''}{links or '<p>No imported books yet.</p>'}
         {('<h2>NovelScraper</h2>' + form) if edit else ''}</main></body></html>""",
         headers={"Cache-Control": "no-store", "Content-Security-Policy":
                  "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"})

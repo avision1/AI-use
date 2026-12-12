@@ -107,6 +107,73 @@ def _preceding_actor(db, chapter, beat, previous):
     return owners.pop(), raw
 
 
+def _prose_anchor(db, chapter, beat, previous, pronoun):
+    """Require a matching reflexive, body action or short subject chain before a tagged line."""
+    if (pronoun not in {"he", "she"} or previous is None or previous["beat_kind"] != "narration"
+            or previous["seq_order"] + 1 != beat["seq_order"] or previous["chapter_id"] != beat["chapter_id"]):
+        return None
+    raw = chapter["raw_text"]
+    if raw[previous["source_end"]:beat["source_start"]].strip():
+        return None
+    possessive, reflexive = ("his", "himself") if pronoun == "he" else ("her", "herself")
+    opposite = "she" if pronoun == "he" else "he"
+    anchor = previous
+    text = raw[previous["source_start"]:previous["source_end"]]
+    # Two adjacent prose beats are usable only when the named subject is
+    # alone and the same pronoun both acts and owns the action in the next.
+    if re.match(rf"(?:Instead, )?{pronoun}\b", text, re.I):
+        action = re.fullmatch(rf"(?:Instead, )?{pronoun.capitalize()} (?:jumped|stood|moved|rose|"
+                              rf"stepped|glided|reached|sat|turned|raised|lifted) [^.!?]{{1,220}}[.!]", text,
+                              re.I)
+        if not action or not re.search(rf"\b{possessive} \w+", text) or re.search(
+            rf"\b(?:{opposite}|they|another|someone|woman|man|boy|girl|[A-Z]\w*)\b", text.split(" ", 2 if text.startswith("Instead, ") else 1)[-1]
+        ):
+            return None
+        anchor = db.execute("SELECT * FROM beats WHERE chapter_id=? AND seq_order=? AND beat_kind='narration'",
+                            (beat["chapter_id"], previous["seq_order"] - 1)).fetchone()
+        if not anchor or raw[anchor["source_end"]:previous["source_start"]].strip():
+            return None
+        action_text = raw[anchor["source_start"]:anchor["source_end"]]
+        match = re.fullmatch(rf"(?P<name>{NAME}) (?:didn['’]t wait|got there first|arrived|"
+                             r"stepped forward|stood up|sat down|paused|hesitated)[.!]", action_text)
+    else:
+        match = re.fullmatch(
+            rf"(?P<name>{NAME}) (?:"
+            rf"(?:raised|lifted|lowered|rested|shook|turned|rubbed|nodded|crossed|folded) {possessive} "
+            rf"(?:hand|hands|arms|head|chin|eyes|brow|fists)(?: against (?:his|her) shoulder)?[.!]"
+            rf"|(?:forced|pulled|pushed|steadied|braced) {reflexive}\b[^.!?]{{0,150}}[.!]"
+            rf"(?: {pronoun.capitalize()} [^.!?]{{1,100}}[.!])?"
+            rf"|(?:sat|stood|lay) [^.!?]{{1,90}}\b{possessive} [^.!?]{{1,60}}\. "
+            rf"{pronoun.capitalize()} [^.!?]{{1,80}}\.(?: {pronoun.capitalize()} [^.!?]{{1,80}}\.)?)", text)
+        if match:
+            tail = text[match.end("name"):]
+            if re.search(rf"\b(?:{opposite}|they|another|someone|woman|man|boy|girl|[A-Z]\w*)\b", tail.replace(f". {pronoun.capitalize()} ", ". ")):
+                return None
+    if not match:
+        return None
+    subject = match["name"]
+    if subject.casefold() in ANONYMOUS | PRONOUN | {"i"}:
+        return None
+    owners = _owners(db, chapter, beat, subject)
+    if len(owners) > 1:
+        return None
+    if owners:
+        name = db.execute("SELECT canonical_name FROM characters WHERE char_id=?", (owners.pop(),)).fetchone()[0]
+    elif _valid_direct_name(db, subject, None) and not subject.startswith(("The ", "An ", "A ")):
+        name = subject
+    else:
+        return None
+    # A vocative is evidence against the actor being the speaker.
+    quote = _QUOTES.search(raw[beat["source_start"]:beat["source_end"]])
+    if quote and re.match(rf"\s*{re.escape(subject)}[,!?]", quote.group()[1:], re.I):
+        return None
+    citation = CitedAttribution(cue_ch=chapter["chapter_num"], cue_beat_seq=anchor["seq_order"],
+                                claimed_name=name, source_start=anchor["source_start"], source_end=anchor["source_end"])
+    if _citation_text(citation, chapter, beat, db):
+        return citation
+    return None
+
+
 def resolve_scene(db, chapter, beat, previous, prior_result, pov, reviewer):
     """Return an evidence-backed decision and whether it can carry across a split quote."""
     unresolved = ResolutionResult(None, escalation_flag="missing_evidence")
@@ -135,25 +202,38 @@ def resolve_scene(db, chapter, beat, previous, prior_result, pov, reviewer):
     elif subject.lower() in PRONOUN:
         if leading:
             return unresolved, False
-        candidate = _preceding_actor(db, chapter, beat, previous)
-        if not candidate or not reviewer:
-            return unresolved, False
-        char_id, action = candidate
-        name = db.execute("SELECT canonical_name FROM characters WHERE char_id=?", (char_id,)).fetchone()[0]
-        start = previous["source_start"]
-        prompt = {
-            "chapter_num": ch, "beat": {key: beat[key] for key in ("seq_order", "source_start", "source_end")},
-            "source_prefix": raw[start:beat["source_end"]],
-            "window_start": start, "candidate_name": name, "preceding_action": action,
-            "visible_beats": [{key: row[key] for key in ("seq_order", "source_start", "source_end")}
-                              for row in (previous, beat)],
-        }
-        answer = reviewer(prompt)
-        cue = answer.independent_citation
-        if not cue or cue.claimed_name != name or cue.char_id not in (None, char_id) or (
-            _citation_text(cue, chapter, beat, db) != action or cue.cue_beat_seq != previous["seq_order"]
+        if prior_result and previous and previous["seq_order"] + 1 == seq and (
+            reviewer is None and subject.lower() in {"he", "she"}
+            and (prior_tag := _tag(chapter, previous))
+            and (prior_tag[0].lower() not in PRONOUN | {"i"} or prior_tag[0].lower() == subject.lower())
+            and _local_gap(raw[previous["source_end"]:beat["source_start"]])
+            and re.search(r"\bcontinued\b", raw[lo:hi])
         ):
-            return unresolved, False
+            return ResolutionResult(prior_result.speaker_id, accepted_path="independent",
+                                    accepted_citation=prior_result.accepted_citation), False
+        cue = _prose_anchor(db, chapter, beat, previous, subject.lower()) if reviewer is None else None
+        if cue:
+            name, char_id = cue.claimed_name, None
+        else:
+            candidate = _preceding_actor(db, chapter, beat, previous)
+            if not candidate or not reviewer:
+                return unresolved, False
+            char_id, action = candidate
+            name = db.execute("SELECT canonical_name FROM characters WHERE char_id=?", (char_id,)).fetchone()[0]
+            start = previous["source_start"]
+            prompt = {
+                "chapter_num": ch, "beat": {key: beat[key] for key in ("seq_order", "source_start", "source_end")},
+                "source_prefix": raw[start:beat["source_end"]],
+                "window_start": start, "candidate_name": name, "preceding_action": action,
+                "visible_beats": [{key: row[key] for key in ("seq_order", "source_start", "source_end")}
+                                  for row in (previous, beat)],
+            }
+            answer = reviewer(prompt)
+            cue = answer.independent_citation
+            if not cue or cue.claimed_name != name or cue.char_id not in (None, char_id) or (
+                _citation_text(cue, chapter, beat, db) != action or cue.cue_beat_seq != previous["seq_order"]
+            ):
+                return unresolved, False
         linked = True
     else:
         if subject.casefold() in ANONYMOUS:
@@ -176,7 +256,7 @@ def resolve_scene(db, chapter, beat, previous, prior_result, pov, reviewer):
         return unresolved, False
     speaker = _create_or_touch_character(db, name, ch)
     return ResolutionResult(speaker, (speaker,), accepted_path="independent" if linked or leading else "explicit",
-                            accepted_citation=cue if linked else citation), trailing and not linked
+                            accepted_citation=cue if linked else citation), trailing and (not linked or reviewer is None)
 
 
 def _check_resume(db, manifest, settings):

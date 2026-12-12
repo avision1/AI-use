@@ -4,6 +4,27 @@ AmazingTTS annotates local novel chapters with Gemini and renders single-narrato
 
 See the [project handoff](docs/HANDOFF.md) for milestone status, Zenda checkpoints, and the verification log locations.
 
+## Standalone and Proofread modes
+
+Run one of these commands from the AmazingTTS checkout after setup. Open http://127.0.0.1:8765 and leave the terminal running.
+
+```bash
+# Local sources in work/sources/BOOK/raw
+.venv/bin/amazingtts dashboard --mode standalone --edit
+
+# Proofread's mounted Google Drive
+.venv/bin/amazingtts dashboard --mode proofread --edit
+```
+
+Proofread mode reads `/mnt/g/My Drive/NovelScraper/BOOK/raw/chapter_00001.json` and its numbered siblings directly. It runs independently of Proofread. Use `--source PATH` for another NovelScraper root. Keep the library local. No Google API key is needed.
+
+1. Select a book and a chapter range, then click **Import locally**. This creates a local snapshot and identifies speakers offline. Try `1-3` for a short test. Choose `all` for a complete contiguous book.
+2. Review dialogue and voices. Choose **Cast** or **Narrator**, a chapter or the whole imported book, then **Start render**. Use **Refresh status** to see progress. **Pause**, **Resume** and **Cancel render** control the local process. Pausing holds the cast lock. Stopping the server cancels the job. Restart a cancelled render to reuse verified clips.
+3. Both modes store the local M4B under the book workspace's `audio/` directory. Proofread mode additionally verifies the selected raw file hashes and copies the M4B to `NovelScraper/BOOK/audio/` using a hash suffix. Different editions have distinct names. A failed Drive copy leaves the local file available. Reconnect the mount and restart the render to retry. The app verifies local mounted files, not remote cloud sync.
+4. Reopen the library to keep reviewing imported books. Each source folder is imported once per library. To import another range or a changed edition while preserving edits, select a fresh `--library PATH`. Proofread workspaces use the `proofread/` subdirectory. See [continuous playback](#local-library-and-continuous-playback).
+
+For an existing standalone database, supply `--edit --cache PATH --manifest PATH` with the database argument to enable rendering. Use a working copy for experiments.
+
 ## Two commands, one installation
 
 This project includes both engines. Install once from the repository root.

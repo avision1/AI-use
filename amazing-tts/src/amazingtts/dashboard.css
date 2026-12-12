@@ -37,3 +37,4 @@ article aside { grid-column:1/-1 }
 #player { margin:20px 0; display:flex; flex-wrap:wrap; gap:12px; align-items:center }
 #player audio { width:100%; min-width:0 }
 #player output { flex-basis:100%; color:#36565c }
+#render { margin:20px 0; overflow-wrap:anywhere }

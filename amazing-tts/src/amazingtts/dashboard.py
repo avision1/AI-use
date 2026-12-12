@@ -6,7 +6,7 @@ import re
 import secrets
 import sqlite3
 from urllib.parse import parse_qs
-from contextlib import closing
+from contextlib import closing, asynccontextmanager
 from html import escape
 from importlib.resources import files
 
@@ -130,7 +130,7 @@ def page(chapters, current, beats, names, unresolved, token, cache, saved, panel
     {''.join(rows) or '<p>No matching passages in this chapter.</p>'}</main></body></html>"""
 
 
-def create_app(path, *, edit=False, cache=None, library=False):
+def create_app(path, *, edit=False, cache=None, library=False, manifest=None, book=None):
     if cache is not None:
         cache = cache.resolve()
         if not cache.is_dir():
@@ -141,7 +141,15 @@ def create_app(path, *, edit=False, cache=None, library=False):
             if "voice_id" not in {r[1] for r in db.execute("PRAGMA table_info(characters)")}:
                 raise ValueError("Open this migrated book without --edit. Corrections require a standard cast database.")
     snapshot(path)
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            if hasattr(app.state, "job"):
+                app.state.job.close()
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     if cache:
@@ -156,6 +164,9 @@ def create_app(path, *, edit=False, cache=None, library=False):
     if token:
         from .dashboard_voices import register_voices
         register_voices(app, path, token)
+        if manifest and cache:
+            from .dashboard_jobs import RenderJob, register_jobs
+            register_jobs(app, RenderJob(path, manifest, cache, book), token)
 
         @app.post("/correct/{beat_id}")
         async def update(beat_id: int, request: Request):
@@ -181,7 +192,10 @@ def create_app(path, *, edit=False, cache=None, library=False):
     def review(chapter: int | None = None, unresolved: bool = False, saved: int | None = None):
         try:
             panel = player_panel(path) if cache else ""
-            html = page(*snapshot(path, chapter, unresolved), unresolved, token, cache, saved, panel, library)
+            data = snapshot(path, chapter, unresolved)
+            if hasattr(app.state, "job"):
+                panel = app.state.job.panel(token, data[1]["chapter_num"]) + panel
+            html = page(*data, unresolved, token, cache, saved, panel, library)
         except (sqlite3.Error, ValueError):
             raise HTTPException(503, "Book unavailable. Check the database and refresh.") from None
         return HTMLResponse(html, headers={
@@ -198,10 +212,15 @@ def serve(args):
     if not 1 <= args.port <= 65535:
         raise ValueError("Choose a port between 1 and 65535")
     if args.db:
-        app = create_app(args.db, edit=args.edit, cache=args.cache)
+        if args.mode == "proofread":
+            raise ValueError("Launch --mode proofread without a database to select the Drive book.")
+        app = create_app(args.db, edit=args.edit, cache=args.cache, manifest=args.manifest)
     else:
         from .dashboard_library import library_app
-        app = library_app(args.library, args.source, args.edit)
+        from pathlib import Path
+        integrated = args.mode == "proofread"
+        source = args.source or (Path("/mnt/g/My Drive/NovelScraper") if integrated else Path("work/sources"))
+        app = library_app(args.library, source, args.edit, proofread=integrated)
     uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
     return {"status": "stopped"}
 
