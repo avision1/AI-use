@@ -1,5 +1,11 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview12 candidate — 2026-12-11
+
+Cleanup supersedes earlier disk retention notes. The Preview11b installation disk and superseded Preview11 frames were retired after verification. Preview11b remains the last usable local ISO. No Preview11b installed child can be launched until a fresh installation is made. The 30 GB cap still applies.
+
+The Preview12 builder ran 139 tests on frozen source `a6861d1a1bf6e24909e7bcdb33095e0640188e4cb3efb27522349eb81258393d`, producing desktop package SHA-256 `cd2a2254ad5eff0456166637e4ab05053b729160c6e9c55643cfac3faefced17`. Check `artifacts/vm-build-preview12/build.exit`, `.work/preview12.log`, the monitor, runner lock and QMP before any further VM. Validate the compact profile with Calamares and an installed disk boot before using it. The compact filesystem omits the redundant live initrd. This needs actual installed startup verification.
+
 ## Preview11b delivery — 2026-12-11
 
 The last verified local ISO is `artifacts/vm-build-preview11b/windows12-amd64-preview.iso`. Run `(cd artifacts/vm-build-preview11b && sha256sum -c SHA256SUMS)`. It passed after all reviews. Both virtual USB tests reached Plasma (BIOS capture 0004, UEFI Secure Boot capture 0002). No physical USB drive or host disk was tested. Calamares completed offline from virtual DVD. The 2 GiB installed VM exported a readable PDF through Writer, opened the offline guide with Chromium after two wallet prompts, and launched Dolphin and System Monitor. History charts rendered. Overview warned about missing sensors in the offline VM.

@@ -1,5 +1,11 @@
 # Stable tasks
 
+## Preview12 validation — 2026-12-11
+
+1. Verify both desktop choices and offline installer packages in the ISO. Check that the live boot files remain outside SquashFS and that installation generates a working initramfs.
+2. Check a Plasma sign-in and an IceWM Session sign-in on a 2 GiB offline installed child. Compare total minus available RAM, elapsed application tasks and swap. Treat a change of desktop as an alternate profile, never as a reduction in Plasma itself.
+3. Validate input, audio, file navigation, lock and restore, Office launch and offline PDF export. Preserve the last verified ISO pending results.
+
 ## Current priorities — 2026-12-11
 
 1. B30-1 complete. Streaming parser and storage checks passed offline validation. See [measurements](docs/RESOURCE_EFFICIENCY.md#tool-bootstrap-memory--2026-12-11).

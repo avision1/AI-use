@@ -1,0 +1,8 @@
+#!/bin/sh
+# The IceWM session does not run Plasma's autostart services.
+xset s 600 600
+xss-lock -- i3lock --nofork --color=173b72 &
+/usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1 &
+nm-applet &
+pasystray &
+dunst &

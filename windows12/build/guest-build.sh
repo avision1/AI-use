@@ -109,6 +109,11 @@ cat > config/rootfs/excludes <<'ROOTFS_EXCLUDES'
 var/lib/apt/lists/*_source_Sources
 var/lib/apt/lists/*_source_Sources.*
 ROOTFS_EXCLUDES
+if [[ "$binary_firmware" = false ]]; then
+ # The live kernel loads /live/initrd.img from the medium. The installed
+ # system generates its own initramfs against the final root filesystem.
+ echo 'boot/initrd.img-*' >> config/rootfs/excludes
+fi
 # Debian 13 supplies Calamares' hwclock (RTC write during installation) in util-linux-extra.
 cat > config/package-lists/windows12.list.chroot <<'PKGS'
 linux-image-amd64
@@ -167,6 +172,20 @@ plasma-systemmonitor
 desktop-file-utils
 xdg-utils
 PKGS
+
+# Add an optional low-memory X11 session without bringing in a second
+# display manager or changing the Plasma live session selection.
+cat > config/hooks/live/0980-light-session.hook.chroot <<'LIGHT'
+#!/bin/sh
+set -eu
+DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install \
+ icewm xss-lock i3lock dunst network-manager-applet nm-connection-editor pasystray
+test -x /usr/bin/icewm-session
+test -f /usr/share/xsessions/icewm-session.desktop
+test "$(readlink -f /usr/bin/x-session-manager)" = /usr/bin/startplasma-x11
+apt-get clean
+LIGHT
+chmod +x config/hooks/live/0980-light-session.hook.chroot
 
 # The proxy is build infrastructure only: remove any generated proxy config from ISO.
 cat > config/hooks/live/0990-remove-proxy.hook.chroot <<'HOOK'

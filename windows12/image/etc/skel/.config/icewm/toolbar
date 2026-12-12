@@ -1,0 +1,4 @@
+prog "Files" system-file-manager dolphin
+prog "Web" chromium chromium
+prog "Writer" libreoffice-writer libreoffice --writer
+prog "Terminal" utilities-terminal konsole

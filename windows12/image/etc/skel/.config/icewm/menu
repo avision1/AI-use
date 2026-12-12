@@ -1,0 +1,12 @@
+prog "Windows12 Guide" help-browser windows12-welcome
+prog "Files" system-file-manager dolphin
+prog "Web browser" chromium chromium
+prog "LibreOffice" libreoffice-startcenter libreoffice
+prog "Microsoft 365 (web)" applications-internet windows12-webapp office
+separator
+prog "Wi-Fi and network" network-wireless nm-connection-editor
+prog "Software updates" plasma-discover plasma-discover --mode Update
+prog "System Monitor" utilities-system-monitor plasma-systemmonitor
+menuprog "Displays" video-display icewm-menu-xrandr
+separator
+includeprog icewm-menu-fdo --seps -d1400 -D1650 -S --limit-max-len=42

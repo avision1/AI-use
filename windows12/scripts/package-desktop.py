@@ -9,8 +9,13 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.0~preview11'
-CONFFILES = b'''/etc/skel/.config/kdeglobals
+VERSION = '0.1.0~preview12'
+CONFFILES = b'''/etc/skel/.config/icewm/keys
+/etc/skel/.config/icewm/menu
+/etc/skel/.config/icewm/preferences
+/etc/skel/.config/icewm/startup
+/etc/skel/.config/icewm/toolbar
+/etc/skel/.config/kdeglobals
 /etc/skel/.config/kglobalshortcutsrc
 /etc/skel/.config/kwinrc
 /etc/skel/.config/mimeapps.list

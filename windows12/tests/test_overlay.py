@@ -493,5 +493,20 @@ class LauncherFeedbackTests(unittest.TestCase):
                 self.assertTrue(guidance)
 
 
+class LightSessionTests(unittest.TestCase):
+    def test_icewm_defaults_are_separate_and_packaged(self):
+        config = IMAGE / "etc/skel/.config/icewm"
+        package = runpy.run_path(str(PROJECT / "scripts/package-desktop.py"), run_name="light_package")
+        for name in ("preferences", "menu", "keys", "toolbar", "startup"):
+            path = config / name
+            self.assertIn(("/" + str(path.relative_to(IMAGE))).encode(), package["CONFFILES"].splitlines())
+            self.assertTrue(path.stat().st_size)
+        self.assertTrue((config / "startup").stat().st_mode & 0o100)
+        self.assertIn("xss-lock -- i3lock", (config / "startup").read_text())
+        self.assertIn("windows12-welcome", (config / "menu").read_text())
+        self.assertIn("plasma-systemmonitor", (config / "keys").read_text())
+        self.assertIn("IceWM Session", (IMAGE / "usr/local/share/windows12/welcome.html").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

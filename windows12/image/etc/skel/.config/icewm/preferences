@@ -1,0 +1,22 @@
+# Personal defaults for the optional IceWM session.
+WorkspaceNames="1","2","3","4"
+TaskBarShowWorkspaces=0
+TaskBarShowCPUStatus=0
+TaskBarShowMEMStatus=0
+TaskBarShowNetStatus=0
+TaskBarShowMailboxStatus=0
+TaskBarShowAPMStatus=1
+TaskBarShowWindowListMenu=0
+TaskBarShowShowDesktopButton=1
+TaskBarIconSize=24
+SmallIconSize=20
+IconThemes="breeze:hicolor:Adwaita"
+TerminalCommand="konsole"
+LockCommand="xset s activate"
+KeySysShowDesktop="Super+d"
+KeySysAddressBar="Super+r"
+KeySysWindowList="Super+Tab"
+DesktopBackgroundColor="#173b72"
+DesktopBackgroundImage="/usr/share/wallpapers/Windows12/contents/images/3840x2160.svg"
+DesktopBackgroundScaled=1
+DesktopBackgroundCenter=1

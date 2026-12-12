@@ -435,6 +435,12 @@ def audit(args, iso, output, result):
     required_packages = CORE_PACKAGES
     if '/usr/lib/systemd/zram-generator.conf.d/60-windows12.conf' in overlay:
         required_packages += ('systemd-zram-generator',)
+    if '/etc/skel/.config/icewm/startup' in overlay:
+        required_packages += ('icewm', 'xss-lock', 'i3lock', 'dunst', 'network-manager-applet',
+                              'nm-connection-editor', 'pasystray')
+        for item in ('/usr/share/xsessions/icewm-session.desktop', '/usr/share/wayland-sessions/plasma.desktop'):
+            if item not in entries:
+                raise ValueError('Missing desktop session: ' + item)
     if omit_toolchain:
         required_packages += ('ark', 'unar', 'dpkg-dev', 'libgnustep-base1.31')
     if omit_optional:
@@ -498,7 +504,8 @@ def audit(args, iso, output, result):
         mode = entry['mode']
         if mode[8] == 'w':
             raise ValueError('Managed overlay file is world-writable: ' + path)
-        if path in ('/usr/local/bin/windows12-webapp', '/usr/local/bin/windows12-welcome'):
+        if path in ('/usr/local/bin/windows12-webapp', '/usr/local/bin/windows12-welcome',
+                    '/etc/skel/.config/icewm/startup'):
             if not all(mode[index] == 'x' for index in (3, 6, 9)) or mode[5] == 'w':
                 raise ValueError('Managed launcher lacks expected execute bits or is group-writable: ' + path)
         actual_bytes = read(path)
