@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
+import subprocess
 from pathlib import Path
+from filelock import Timeout
+from pydantic import ValidationError
 from .storage import Library, DEFAULT_DATA
 from .scraper import book_url, Scraper
 from .llm import Gemini
@@ -33,9 +37,16 @@ def main():
         return
     if not args.url:
         p.error("Novel URL required")
-    library = Library(args.data)
-    book = library.book(book_url(args.url))
+    if min(args.start, args.limit) < 1:
+        p.error("Start and limit must be positive")
+    if min(args.daily_budget, args.rpm, args.tpm) < 1:
+        p.error("Quota limits must be positive")
+    if args.script is not None and args.command != "approve":
+        p.error("Use --script with approve to save a corrected script before rendering")
     try:
+        url = book_url(args.url)
+        library = Library(args.data)
+        book = library.book(url)
         with book.lock():
             if args.command == "status":
                 print(json.dumps({"book": book.read("book.json"), "cast": book.read("cast.json", {}), "chapters": [
@@ -46,14 +57,27 @@ def main():
                 source = book.read(book.chapter_name(args.start) + "/source.json")
                 if not source:
                     raise ValueError("Fetch chapter first")
-                record = book.read(book.chapter_name(args.start) + "/script.json")
-                script = Script.model_validate_json(args.script.read_text()) if args.script else Script.model_validate(record["script"])
-                accept_script(book, source, script, approve=True)
+                if not isinstance(source, dict) or source.get("number") != args.start:
+                    raise ValueError("Saved source does not match the requested chapter")
+                if args.script:
+                    script = Script.model_validate_json(args.script.read_text(encoding="utf-8"))
+                    model = "manual"
+                else:
+                    record = book.read(book.chapter_name(args.start) + "/script.json")
+                    if not isinstance(record, dict) or not record.get("script"):
+                        raise ValueError("No prepared script. Run prepare first or supply --script with a corrected script.")
+                    script = Script.model_validate(record["script"])
+                    model = record.get("model", "manual")
+                accept_script(book, source, script, model=model, approve=True)
                 print("Approved. Run again to generate audio from the saved script.")
                 return
             llm = None
             renderer = Renderer(library) if args.command == "run" else None
+            expected = args.start
             for source in Scraper().download(book, args.limit, args.start):
+                if not isinstance(source, dict) or source.get("number") != expected:
+                    raise ValueError(f"Saved source does not match chapter {expected}")
+                expected += 1
                 if args.command == "fetch":
                     print(f'Saved {source["title"]}')
                     continue
@@ -65,7 +89,16 @@ def main():
                 print(json.dumps(result))
                 if result["state"] == "needs_review":
                     break
-    except (ValueError, RuntimeError, OSError) as exc:
+            if expected == args.start:
+                raise ValueError(f"Chapter {args.start} is not available")
+    except Timeout:
+        p.exit(1, "The book or an audio segment is busy. Retry when the active job finishes.\n")
+    except ValidationError as exc:
+        first = exc.errors(include_input=False)[0]
+        p.exit(1, f"Invalid script at {first['loc']}: {first['msg']}\n")
+    except (KeyError, TypeError, AttributeError) as exc:
+        p.exit(1, f"Invalid saved chapter or book data ({type(exc).__name__}). Check the saved JSON files.\n")
+    except (ValueError, RuntimeError, OSError, sqlite3.Error, subprocess.CalledProcessError) as exc:
         p.exit(1, f"{exc}\n")
 
 

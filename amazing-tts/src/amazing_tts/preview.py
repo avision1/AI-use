@@ -8,14 +8,16 @@ import json
 import hashlib
 from pathlib import Path
 import shutil
+import tempfile
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from amazing_tts.storage import Library, DEFAULT_DATA, atomic_json
+from amazing_tts.audio import audio_hash, playback_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build(root=ROOT / 'preview-dist', data=DEFAULT_DATA):
+def build(root=Path('preview-dist'), data=DEFAULT_DATA):
     root = Path(root); root.mkdir(parents=True, exist_ok=True)
     lib = Library(data)
     static = ROOT / 'amazing_tts' / 'static'
@@ -45,15 +47,17 @@ def build(root=ROOT / 'preview-dist', data=DEFAULT_DATA):
             script = book.read(book.chapter_name(n) + '/script.json')
             if script:
                 atomic_json(destination / 'script' / f'{n}.json', {k: script[k] for k in ['model', 'script', 'approved']})
-            manifest = book.read(book.chapter_name(n) + '/audio.json')
-            if manifest:
-                audio = (source_path.parent / manifest['file']).with_suffix('.mp3')
-                if audio.exists():
-                    target = destination / 'audio' / audio.name
-                    if not target.exists() or target.stat().st_size != audio.stat().st_size:
-                        shutil.copyfile(audio, target)
-                    chapters.append({'number': n, 'title': source['title'] + (' — cast audition' if manifest.get('scope') == 'cast_audition' else ''), 'scope': manifest.get('scope', 'chapter'), 'duration_seconds': manifest['duration_seconds'], 'audio': f'/data/{bid}/audio/{audio.name}'})
-        summary = {'id': bid, 'title': meta['title'], 'url': meta['url'], **job, 'catalog_count': meta.get('catalog_count',len(chapters))}
+            playback = playback_file(source_path.parent)
+            if playback:
+                manifest, audio = playback
+                target = destination / 'audio' / audio.name
+                if not target.exists() or audio_hash(target) != audio_hash(audio):
+                    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+                        temp = Path(folder) / audio.name
+                        shutil.copyfile(audio, temp)
+                        temp.replace(target)
+                chapters.append({'number': n, 'title': source['title'] + (' — cast audition' if manifest.get('scope') == 'cast_audition' else ''), 'scope': manifest.get('scope', 'chapter'), 'duration_seconds': manifest['duration_seconds'], 'audio': f'/data/{bid}/audio/{audio.name}'})
+        summary = {'id': bid, 'title': meta['title'], 'url': meta['url'], **job, 'ready': len(chapters), 'catalog_count': meta.get('catalog_count',len(chapters))}
         detail = {**summary, 'chapters': chapters, 'catalog': book.read('catalog.json', chapters), 'cast': book.read('cast.json', {}), 'cached_text': cached}
         atomic_json(destination / 'book.json', detail); books.append(summary)
     atomic_json(root / 'data' / 'books.json', books)

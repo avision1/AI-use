@@ -8,7 +8,7 @@ import sqlite3
 import tempfile
 from filelock import FileLock
 
-DEFAULT_DATA = Path(__file__).resolve().parents[1] / "data"
+DEFAULT_DATA = Path(os.environ.get("AMAZING_TTS_DATA", Path.home() / ".local" / "share" / "amazingtts" / "data"))
 
 
 def digest(value) -> str:

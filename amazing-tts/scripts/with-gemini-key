@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set +x
+set -eu
+
+if [[ -z ${GEMINI_API_KEY:-} ]]; then
+    key_file="${XDG_CONFIG_HOME:-$HOME/.config}/amazingtts/gemini.key"
+    if [[ -e $key_file || -L $key_file ]]; then
+        if [[ ! -f $key_file || -L $key_file || ! -O $key_file ]] ||
+            [[ $(stat -c %a -- "$key_file") != 600 ]]; then
+            printf 'Gemini key file must be owned by you and use mode 600.\n' >&2
+            exit 1
+        fi
+        IFS= read -r GEMINI_API_KEY < "$key_file" || [[ -n $GEMINI_API_KEY ]]
+        export GEMINI_API_KEY
+    fi
+fi
+
+exec "$@"

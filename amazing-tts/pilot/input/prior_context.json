@@ -1,0 +1,29 @@
+{
+  "characters": [
+    {
+      "name": "Mei",
+      "voice_id": "af_bella",
+      "aliases": []
+    },
+    {
+      "name": "Rén",
+      "voice_id": "am_michael",
+      "aliases": [
+        {
+          "text": "Young Master",
+          "scope": "north"
+        }
+      ]
+    },
+    {
+      "name": "Suyin",
+      "voice_id": "af_nicole",
+      "aliases": [
+        {
+          "text": "Young Master",
+          "scope": "south"
+        }
+      ]
+    }
+  ]
+}

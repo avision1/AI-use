@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from .storage import Library, DEFAULT_DATA, digest
 from .scraper import book_url, Scraper, chapter_url, parse_chapter
 from .pipeline import process, accept_script, needs_llm
-from .audio import Renderer, export_mp3
+from .audio import Renderer, export_mp3, playback_file
 from .models import Script
 from .llm import Gemini
 
@@ -182,10 +182,11 @@ def details(bid: str):
     chapters = []
     for path in book.chapters():
         src = json.loads(path.read_text())
-        manifest = book.read(book.chapter_name(src["number"])+"/audio.json")
-        if manifest:
+        playback = playback_file(path.parent, listing=True)
+        if playback:
+            manifest, _ = playback
             chapters.append({"number": src["number"], "title": src["title"] + (" — cast audition" if manifest.get("scope") == "cast_audition" else ""), "scope": manifest.get("scope", "chapter"), "duration_seconds": manifest["duration_seconds"], "audio": f'/api/books/{bid}/audio/{src["number"]}'})
-    return {"id": bid, **book.read("book.json"), **local_job(book), "chapters": chapters, "cast": book.read("cast.json", {}), "catalog": book.read("catalog.json", chapters)}
+    return {"id": bid, **book.read("book.json"), **local_job(book), "ready": len(chapters), "chapters": chapters, "cast": book.read("cast.json", {}), "catalog": book.read("catalog.json", chapters)}
 
 
 @app.get("/api/books/{bid}/script/{chapter}", dependencies=[Depends(public)])
@@ -237,12 +238,11 @@ def playback(bid: str, chapter: int):
         return RedirectResponse(c.objects.signed_audio(doc.to_dict()["key"]))
     book = local_book(bid)
     base = book.chapter_name(chapter)
-    m = book.read(base+"/audio.json")
-    if not m:
-        raise HTTPException(404)
-    path = book.path / base / m["file"]
-    mp3 = path.with_suffix(".mp3")
-    return FileResponse(mp3 if mp3.exists() else path, media_type="audio/mpeg" if mp3.exists() else "audio/wav")
+    available = playback_file(book.path / base)
+    if not available:
+        raise HTTPException(404, "No valid recording for this chapter. Resume generation to rebuild it.")
+    _, path = available
+    return FileResponse(path, media_type="audio/mpeg" if path.suffix == ".mp3" else "audio/wav")
 
 
 @app.get("/api/books/{bid}/review")

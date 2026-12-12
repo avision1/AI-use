@@ -1,77 +1,264 @@
-# Amazing TTS
+# AmazingTTS
 
-A shared novel audiobook website and a portable Python engine. Paste a NovelPing or FanMTL book URL to import chapters, proofread and adapt each whole chapter with Gemini, assign persistent character voices, generate local Kokoro speech, and play cached recordings. The Google Cloud deployment shares one edition of each book across listeners.
+AmazingTTS annotates local novel chapters with Gemini and renders single-narrator and full-cast audiobooks on the CPU with Kokoro and FFmpeg. The [v2.2 blueprint](full_implementation_blueprint_v2_2.md) defines the architecture.
 
-**Status:** working local engine and website; 55 automated tests, live two-chapter scraping, real Kokoro speech/cache smoke test, and desktop/mobile browser checks passed. Google Cloud adapters and deployment files are implemented but not deployed or integration-tested against a real cloud project. See docs/HANDOFF.md.
+See the [project handoff](docs/HANDOFF.md) for milestone status, Zenda checkpoints, and the verification log locations.
 
-## Current listening preview
+## Two commands, one installation
 
-The requested *Building an Eternal Dynasty: The Eternal Legacy System* test has **213 readable chapters**, a validated full Chapter 1 script adapted by one lightweight `gpt-6-luna` subagent, and a saved **50-second three-voice audition**. Whole-chapter audio has not been generated. No Gemini API calls were used. The temporary ChatGPT Work preview and rebuild instructions are documented in [LOCAL_PREVIEW.md](docs/LOCAL_PREVIEW.md).
+This project includes both engines. Install once from the repository root.
 
-## Run locally
+| Command | Purpose |
+| --- | --- |
+| `amazingtts` | Import web pages and EPUB, identify speakers, and render chaptered M4B with Kokoro ONNX |
+| `amazing-tts` | Use the [existing web reader and whole-chapter engine](docs/WEB_ENGINE.md) with NovelPing and FanMTL |
 
-Python 3.11+ and FFmpeg required. Install espeak-ng for Kokoro pronunciation fallback.
+The second engine retains its separate script, voice and quota formats. Set
+`AMAZING_TTS_DATA` or pass `--data` to reuse a library. The default library is
+`~/.local/share/amazingtts/data`. Use the `speech` extra for the original
+PyTorch renderer. Both command names are also available via `python -m` with
+the package names `amazingtts` and `amazing_tts`.
+
+## Setup
 
 ```bash
-cd amazing-tts
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[speech,dev]'
-export GEMINI_API_KEY='your-key'
-export GEMINI_MODEL='exact-model-id-from-your-AI-Studio-project'
-amazing-tts serve
+python -m pip install -e '.[audio,annotation,ingest,cloud,test]'
+mkdir -p assets
+gh release download model-files-v1.0 --repo thewh1teagle/kokoro-onnx \
+  --pattern kokoro-v1.0.int8.onnx --pattern voices-v1.0.bin --dir assets
+python -m pytest -q
 ```
 
-Visit http://127.0.0.1:8080. Local mode is single-user and must stay bound to localhost. Cloud mode uses Firebase sign-in for generation and private Cloud Run workers. There is no API key in the browser.
+Python 3.10 or later and SQLite 3.35 or later are required. The audio commands use system FFmpeg when installed and otherwise use the executable bundled with `imageio-ffmpeg`.
 
-`GEMINI_MODEL` is required only for new adaptation. Model availability and quotas are not assumed. The API model ID may differ from its display name. Default local budget: 480 requests/day, 5 requests/minute, 100,000 estimated input tokens/minute. Every retry is counted. Set limits to fit your actual project quota; usage by other applications is outside this ledger. Google resets daily quotas at midnight Pacific.
+## Narrate chapters from a website
 
-## CLI
+With the Kokoro assets above and the `audio` and `ingest` extras installed, run `amazingtts narrate` to make a single-narrator M4B locally. This command needs no Gemini key. Pass chapter URLs in reading order. The [built-in site presets](src/ingest_web/sites.json) supply the text selector for those sites. On any other site, supply a CSS selector that matches one readable chapter container, as in this public-domain example.
 
 ```bash
-# Scrape just two chapters, without any model key or speech model:
-amazing-tts fetch 'https://novelping.com/book/invincible-starting-from-the-nine-dragons-technique' --limit 2
-# One complete chapter per Gemini call, then generate speech:
-amazing-tts run 'https://novelping.com/book/invincible-starting-from-the-nine-dragons-technique' --limit 2 --mp3
-# Inspect saved state, or prepare scripts before audio:
-amazing-tts status 'https://novelping.com/book/invincible-starting-from-the-nine-dragons-technique'
-amazing-tts prepare 'https://novelping.com/book/invincible-starting-from-the-nine-dragons-technique' --limit 2
-# After checking source and editing a JSON script, approve it:
-amazing-tts approve 'https://novelping.com/book/invincible-starting-from-the-nine-dragons-technique' --start 1 --script corrected-script.json
+amazingtts narrate \
+  'https://en.wikisource.org/wiki/Three_Hundred_%C3%86sop%27s_Fables/The_Fox_and_the_Grapes' \
+  --selector '#mw-content-text .prp-pages-output > p:last-of-type' \
+  --title 'The Fox and the Grapes' --work-dir work/fox-and-grapes
 ```
 
-Repeat `run` with the same URL to resume. `--start`/`--limit` choose the range; scripts must be prepared in order. Use `--data PATH` to choose storage. Web chapter count means “generate through chapter N,” not “add N chapters.”
+Use `amazingtts narrate BOOK_URL --chapters all` to read the entries exposed on a book page in their listed order. `--chapters 1-5` selects the first five entries in that order. Prologues, subchapters, bonus stories, and volume entries with chapter links keep their place and their listed title in the M4B. On other layouts, use `--catalog-selector '#contents a'` with a selector matching the table of contents links. If the page exposes only part of the catalog, open a full listing or pass the direct chapter URLs in reading order.
 
-For FanMTL, use the book's `https://www.fanmtl.com/novel/<slug>.html` URL. The `?tab=chapters` version also works. First import indexes the paginated chapter list. `fetch` saves source text and `prepare` runs the existing proofreading and script-validation workflow without generating audio.
-
-## Persistent artifacts
-
-Everything defaults to `amazing-tts/data/` (ignored by Git): original chapter text, candidate/accepted scripts, review warnings, character registry, pronunciation dictionary, content-addressed audio chunks, chapter masters, MP3 playback copies, timeline manifests, and quota ledger. Back up this directory. Cloud mode stores state and audio in a private GCS bucket and job metadata in Firestore.
-
-Listening never calls Gemini or Kokoro. Re-running an unchanged chapter reuses saved scripts and audio. Segment cache keys include spoken text, voice blend, speed, engine identity, and pronunciation substitutions. A changed passage only regenerates affected chunks. Chapter filenames include the build hash so the old recording remains available. Cloud listeners share the same canonical URL + edition ID. Neither model aliases nor a key change silently regenerate an existing edition.
-
-## Fidelity and cast
-
-The model copies original source spans alongside speech text. Validation requires all source spans in order to reproduce the chapter, ignoring whitespace. This catches omissions, duplications, reordered spans and invented source. Large speech-text changes, uncertain speakers and model notes require review. These checks cannot prove perfect meaning or speaker attribution; read the flagged passages before approval.
-
-Characters get canonical IDs, aliases and evidence-based age/gender/trait profiles. Voice assignments are locked once created. 28 English presets are available including the narrator; additional characters use deterministic same-accent blends. Blends provide variety but are not guaranteed to sound perceptually distinct, and Kokoro does not provide reliable expressive acting controls. Thoughts keep the character's voice. Unsupported emotion labels are retained for future engines rather than advertised as performed acting. The narrator handles unresolved speech until reviewed.
-
-For pronunciation, edit `data/novels/<book-id>/pronunciation.json`, e.g. `{"Su Mo": "Soo Moh"}`. Substitutions affect speech only, not raw text. Advanced users can edit `cast.json` between jobs using the documented voice structure; regenerate chapters to apply changes to old recordings. Back up before edits. Shared cloud cast edits require a new edition or an administrator workflow; there is no unrestricted public cast editor.
-
-## Website and hosting
-
-See [Google Cloud deployment](docs/DEPLOYMENT.md) and [architecture](docs/ARCHITECTURE.md). The website includes a shared bookshelf, generation requests, chapter player, autoplay, speed control, device-local listening position, cast view, and script review.
-
-Local speech generation has no per-request provider fee, but uses your hardware. Cloud hosting, storage and bandwidth are separate costs. Only import material you may process and share. Site layouts can change; access challenges are reported, not bypassed. The observed NovelPing robots.txt disallows `/book/` crawler indexing; the importer uses identified, serial, cached requests and does not claim site endorsement or permission to redistribute.
-
-## Development
+When NovelPing returns an empty chapter tab, the book URL command starts at the site's Read Now link and follows Next chapter links. To choose a different starting point or work around a partial listing, open the chapter you want to start with.
 
 ```bash
-pip install -e '.[dev,cloud]'
-pytest
-# Real speech test with original text; no Gemini key required:
-python examples/speech_smoke.py
-python -m compileall -q amazing_tts
+amazingtts narrate FIRST_CHAPTER_URL --follow-next --chapters 1-5
 ```
 
-Project instructions: AGENTS.md. Checkpoint: docs/HANDOFF.md. All repository changes stay inside `amazing-tts/`.
+The starting URL is position 1. Use `--chapters all` to continue until the site's last available Next link. This mode also works with `--html-dir`. Save the chapter pages as `ch_0001.html`, `ch_0002.html`, and so on in Next-link order. The chapter pages supply their own titles and navigation links.
+
+When a site stops automated requests, `--html-dir DIR` reads HTML you saved in the browser. In catalog mode, save `catalog.html` and name each chapter HTML file by its listed position, such as `ch_0003.html` for the third entry. For direct URLs, use consecutive filenames starting at `ch_0001.html` unless you set `--start`. If a work directory was created by the old chapter-number import, use a new directory to import in catalog order.
+
+Web narration defaults to `--pacing story`, which reads at `0.94` speed and gives finished sentences more space at clip joins. Use `--pacing standard` for the original timing, `--rate` for a specific speed, or `--voice am_michael` to try a different Kokoro voice.
+
+The work directory holds the source text and checksums, the SQLite database, and cached WAVs. Open `novel_narrator.m4b` in a media player such as VLC. On Linux, you can run `xdg-open work/fox-and-grapes/novel_narrator.m4b` to use your default player. Set `--output` to choose another location. Running the same command reuses imported text and matching WAVs. Use a new work directory to fetch a fresh copy.
+
+## Gemini key
+
+Save the key once at `~/.config/amazingtts/gemini.key` or `$XDG_CONFIG_HOME/amazingtts/gemini.key` when that variable is set. The file must be owned by your Linux user and readable only by you. This Bash command creates it with mode `600` and reads the key without echoing it.
+
+```bash
+(
+  set +x
+  umask 077
+  key_dir="${XDG_CONFIG_HOME:-$HOME/.config}/amazingtts"
+  mkdir -p -m 700 "$key_dir" || exit
+  read -rsp 'Gemini API key: ' gemini_secret || exit
+  printf '\n'
+  [ -n "$gemini_secret" ] || exit
+  key_tmp=$(mktemp "$key_dir/.gemini.XXXXXXXX") || exit
+  printf '%s\n' "$gemini_secret" > "$key_tmp" && mv -f -- "$key_tmp" "$key_dir/gemini.key"
+)
+```
+
+AmazingTTS reads only `GEMINI_API_KEY` from the process environment. The launcher exports the saved key for the command it starts. Keep credentials outside the workspace. Git ignores `gemini.key`, `.env` files, local models, run output, and `pilot/real/`.
+
+```bash
+bash scripts/with-gemini-key amazingtts smoke --live
+```
+
+Run the one-beat smoke test before a full live run. Each live command requires `--live` and skips when the variable is unset. Default pytest uses local fixtures and mocked provider responses. Every live API attempt writes model, chapter, token, timing, and retry counts to `work/telemetry.jsonl` unless you pass `--telemetry`.
+
+Live commands share a quota ledger per Linux account under `${XDG_STATE_HOME:-$HOME/.local/state}/amazingtts/`. The annotation model has a 500-request daily ceiling and at least 4.2 seconds of spacing. Each of the five allowed blind models has its own 20-request daily ceiling and at least 12.5 seconds of spacing. Both paths reserve input tokens against a rolling 250,000-token minute before requesting and reconcile with Gemini's reported usage when available. Retries consume quota and share the provider cooldown across runs. The local ledger tracks AmazingTTS usage. Google applies project-wide limits and resets the daily count at midnight Pacific time. [Gemini API rate limits](https://aistudio.google.com/docs/rate-limits)
+
+## Three-chapter pilot
+
+Put the three consecutive UTF-8 chapter files and their `manifest.json` in `pilot/real/input/`. Use [the synthetic manifest](pilot/input/manifest.json) as the format reference. It records a narrator voice ID, chapter numbers, relative source file paths and hashes, and optionally a prior-context seed. Keep the frozen excerpt text and answer key under `pilot/real/evaluation/`, separate from the inputs used by inference. An EPUB can be exported to ordered text files with `amazingtts export-epub --help`.
+
+```bash
+amazingtts ingest work/novel.sqlite3 pilot/real/input/manifest.json
+bash scripts/with-gemini-key amazingtts annotate work/novel.sqlite3 --live --evidence work/production_evidence.json
+amazingtts render work/novel.sqlite3 narrator --manifest pilot/real/input/manifest.json
+amazingtts render work/novel.sqlite3 cast --manifest pilot/real/input/manifest.json
+```
+
+Re-run `annotate` to resume the earliest failed or pending chapter. Both modes use the same stored wording. To change a cached dialogue beat's voice, run `amazingtts repair DB BEAT_ID SPEAKER_ID --manifest MANIFEST`. To adjust pronunciation, add a sibling `pronunciation.json` mapping source terms to spoken replacements, then re-render. A render or repair prints LLM calls, TTS calls, cache hits, separate synthesis and export timings, audio duration, and the M4B SHA-256.
+
+### Milestone 2 Lite overflow
+
+For a fresh annotation job, use `--models gemini-3.5-flash-lite gemini-3.1-flash-lite` to opt in to the ordered Lite pool. Each model tracks its own allowance. The second model is available after the first exhausts its bounded retries or reaches its daily cap. Confirmed provider daily limits persist until midnight Pacific. Resume with the same ordered roster and context setting. The checkpoint records the exact unit prompt hash and serving model. The default annotation path and the frozen A/B command still use 3.5 Flash Lite. The pool has been verified with mocked providers.
+
+The Lite pool retries HTTP 429, 502, and 503 at most twice per model before trying the next authorized model. If every model fails, resume with the same roster to reuse completed units. Run the offline gateway and checkpoint regressions with `python -m pytest -q tests/test_annotation_pool.py`.
+
+## Frozen A/B experiment
+
+Start from a fresh baseline database. Pass the actual chapter number and inclusive source line range for the frozen excerpt. This example uses the synthetic fixture.
+
+```bash
+amazingtts ingest work/baseline.sqlite3 pilot/input/manifest.json
+bash scripts/with-gemini-key amazingtts ablate work/baseline.sqlite3 work/ablation --chapter 1 --lines 3 21 --live
+amazingtts ablation-clips work/ablation --manifest pilot/input/manifest.json
+amazingtts blind work/ablation work/blind work/assignment.json --seed 42
+amazingtts score work/ablation pilot/evaluation/hard_scene_gold.json --output work/results.json
+```
+
+The arms annotate prior material through the hard-scene cutoff so both have the same source history. Arm B alone gets causal roster and alias context. Both use `gemini-3.5-flash-lite` at temperature zero with at least 4.2 seconds between requests. Re-run the same command after a failed chapter to resume without repeating a completed arm or chapter. Use a fresh directory for a new experiment. The score command verifies the evidence before reading the gold labels.
+
+Each live arm also checkpoints validated responses in its own SQLite file. When a chapter rolls back, resume with the same output directory and telemetry path to replay completed units locally and send only the remaining requests. Use a dedicated `--telemetry` file for the ablation, then pass it to `score --request-log` for the per-arm split between warmup, scored inference, and other scene requests.
+
+Give each blind evaluator only their corresponding directory under `work/blind/`. The evaluator records one response per clip and question with `clip`, `question_id`, `timestamp_ms`, `speaker` (a name or null), and optional `notes`. Store the response arrays under their evaluator names in an observations JSON object. The verifier can then run `score` with `--blind-assignment work/assignment.json --observations work/observations.json` and optionally `--benchmark work/benchmark.json`. Prototype sign-off requires independent review of the actual media and held-out fixtures.
+
+The optional live model-based evaluator uses `gemini-2.5-flash` at least 12.5 seconds apart. It receives only neutral questions and isolated audio clips.
+
+```bash
+bash scripts/with-gemini-key amazingtts blind-observe work/blind/evaluator_1 work/blind/evaluator_2 work/observations.json --live
+```
+
+If your Google project lacks access to the primary evaluator, use `--model` to choose an available Flash backup. The annotation and A/B commands continue to use the single pinned Lite model.
+
+## Migration 001
+
+Run only after producing the Milestone 1 outputs. Step A backfills decisions and prints the planned run IDs. Step B verifies those decisions and attaches matching, intact WAVs from the Milestone 1 cache.
+
+```bash
+amazingtts migrate-001 work/novel.sqlite3 pilot/real/input/manifest.json
+amazingtts attach-m1-cache work/novel.sqlite3 RUN_ID --manifest pilot/real/input/manifest.json
+```
+
+Volume mastering and the companion MP4 are subsequent tracks. The checked-in chapters and labels are synthetic engineering fixtures.
+
+## Resuming and extending books
+
+Repeat a render after interruption. Ordinary renders commit each completed clip,
+show an estimated remaining synthesis time on stderr and stream PCM to FFmpeg.
+A failed export leaves the published M4B intact. Repairs keep their separate
+atomic speaker and clip transaction.
+
+Repeat the same web command with an explicit work directory and a longer range.
+
+```bash
+amazingtts narrate BOOK_URL --work-dir work/serial --chapters 1-10
+amazingtts narrate BOOK_URL --work-dir work/serial --chapters 1-20 --update
+```
+
+Use `--chapters all --update` for a growing catalog starting at position one.
+Static catalogs skip downloaded chapters. Next-link imports revisit the last
+saved page to find the next link. Use `--check-existing` to refetch the range
+and detect changed chapter text. Changed sources require a fresh directory.
+
+## Workers and economical annotation
+
+Use `--workers 2` with `render` or `narrate` to run independent CPU engines.
+The default is one. Each worker loads the model into memory. Measure on your
+machine before increasing the count. A shared trusted `--cache DIR` permits
+reuse across databases after hash and WAV validation. Keep it private.
+
+For a fresh annotation job add `--economical` to `annotate`. This skips prose
+and status-panel requests and includes the six most recent prior speaker
+assignments from SQLite when context is enabled. Prose-only alias discoveries
+and pronoun suggestions may be missed. Use the same flags on resume. Frozen
+ablation commands retain their original prompts and full warmup.
+
+Live commands can explicitly use `--live --google-env PATH` with a dotenv file
+containing GOOGLE_API_KEY or GOOGLE_API_KEY2. The first populated supported
+entry in file order is used only during that command. No key rotation occurs.
+Without this option the existing GEMINI_API_KEY requirement applies.
+
+## Speaker and narration experiments
+
+Use a fresh database to test the extended splitter and local attribution.
+For example, after importing a web book into `work/serial`, run the following
+with a configured Gemini credential. The annotation line makes live requests.
+
+```bash
+book=work/serial/inputs/manifest.json
+db=work/serial/experiment.sqlite3
+amazingtts ingest "$db" "$book" --extended-tags
+amazingtts annotate "$db" --live --economical --local-tags --evidence work/serial/evidence.json
+amazingtts render "$db" cast --manifest "$book" --output work/serial/cast.m4b --expressive --check-audio
+```
+
+Repeat the same experimental settings for subsequent imports and annotation
+retries. Extended tags keep a speech verb and following single name before a
+parenthesis or semicolon with the quote. Local attribution checks a single
+literal name tag against its source span. Ambiguous tags still go to the model.
+Evidence records the accepted citation. Unresolved speakers use the narrator.
+
+### Pronunciation
+
+```bash
+amazingtts pronounce "$book"
+amazingtts pronounce "$book" --set Mei May
+amazingtts pronounce "$book" --remove Mei
+```
+
+The first command lists the dictionary, affected beat count using the standard
+splitter, and recurring capitalized words for review. Edits atomically update
+the sibling `pronunciation.json`. The next render reuses unchanged speech.
+
+### Delivery and quality checks
+
+The `--expressive` experiment uses 8% slower delivery for dialogue tagged as
+whispered, murmured or muttered, and 6% faster delivery for exclamations.
+This is a pacing experiment. Use the same option when repairing an edition.
+Default pacing remains unchanged.
+
+Add `--check-audio` to narrate, render or repair to scan the assembled clip
+list and decode the new M4B before replacing the published file. A nearly
+silent clip (peak below about −50 dBFS) or decoding error stops publication.
+The JSON report flags two-second quiet stretches and clips with at least
+0.1% full-scale samples for listening review.
+
+## Scene-aware cast identification
+
+Use a new database for this opt-in alternative to full annotation. It needs no
+API key by default. Use the same manifest to render.
+
+```bash
+amazingtts identify work/scene.sqlite3 pilot/input/manifest.json
+amazingtts render work/scene.sqlite3 cast --manifest pilot/input/manifest.json --output work/scene.m4b --check-audio
+```
+
+For a single first-person viewpoint add `--pov "Full Name"` to identify.
+Repeat `--cast-alias "Short Name" "Full Name"` for known names or roles. Omit
+the viewpoint for rotating narrators. Conflicting aliases and unsupported
+turns retain the narrator. The database records source offsets in
+`speaker_evidence`. Use the same settings on resume.
+
+Add `--live` only when authorized to send the relevant excerpts. A pronoun
+tag immediately following a recognized single-character action is eligible
+for review. Only that action, the current beat, offsets and the candidate
+name are sent. The citation must match the previous action exactly. The
+default reviewers are 3.5 Flash Lite and 3.1 Flash Lite in fallback order.
+For separate comparisons use `--review-model gemini-4-hydrogen` or
+`--review-model gemini-3.8-flash`. Both have much smaller daily limits.
+
+## Chapter navigation on supported sites
+
+NovelPing, NovelFull.net, NovelFull.com and FreeWebNovel support
+`narrate FIRST_CHAPTER_URL --follow-next --chapters 1-5`. To select from the
+visible table of contents, use `narrate BOOK_URL --chapters 1-5`. Latest-release
+panels are excluded on both NovelFull sites and FreeWebNovel. Larger books may
+show a single page of entries. Use Next links to go beyond the first page.
+
+Where the site blocks direct requests or returns a heading without the story,
+use a locally saved, complete chapter HTML file as `ch_0001.html` under
+`--html-dir DIR`. Catalog mode also needs `catalog.html`. Only import material
+you have permission to use.

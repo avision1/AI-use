@@ -1,0 +1,28 @@
+{
+  "novel_title": "The Tidal Observatory",
+  "source": "Original local pilot fiction",
+  "narrator_voice_id": "af_heart",
+  "chapters": [
+    {
+      "chapter_num": 1,
+      "file": "ch_0001.txt",
+      "sha256": "efb0d1952d3e2d62b8560bf17885be327ecf57f3061631ca364350b7c8d325b7"
+    },
+    {
+      "chapter_num": 2,
+      "file": "ch_0002.txt",
+      "sha256": "0a4889c1270710e9a988e2d56c4a887392699f042633731619ae101cf8c999a4"
+    },
+    {
+      "chapter_num": 3,
+      "file": "ch_0003.txt",
+      "sha256": "555f2f7daad49107379b9c0486b879bfe26137191178e2cb3c6cda9f6f0a4d2a"
+    }
+  ],
+  "prior_context_file": "prior_context.json",
+  "prior_context_sha256": "b7879cf34716dfc9493e5be8116d0bfd4d976558f9df7d3aa2edd8a30815cdc0",
+  "annotation": {
+    "model": "gemini-3.5-flash-lite",
+    "temperature": 0.0
+  }
+}

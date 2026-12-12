@@ -3,7 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HOME=/opt/huggingface
 RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng ffmpeg libsndfile1 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY pyproject.toml README.md ./
-COPY amazing_tts/ ./amazing_tts/
+COPY src/ ./src/
 # CPU-only PyTorch avoids multi-gigabyte CUDA dependencies.
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch>=2.6,<3' && pip install --no-cache-dir '.[speech,cloud]'
 # Bake voice/model assets and the English NLP model into the image once.

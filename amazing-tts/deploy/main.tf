@@ -380,4 +380,3 @@ output "bucket" {
 
   value = google_storage_bucket.audio.name
 }
-

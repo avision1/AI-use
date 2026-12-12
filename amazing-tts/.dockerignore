@@ -6,3 +6,14 @@ data
 **/__pycache__
 *.egg-info
 .env
+
+work/
+pilot/
+assets/
+.env.*
+*.sqlite3*
+*.key
+deploy/.terraform/
+deploy/*.tfstate*
+deploy/*.tfvars
+preview-dist/
