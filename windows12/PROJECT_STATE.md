@@ -1,8 +1,8 @@
-# Project state — current handover, 2026-11-06 America/Chicago
+# Windows12 project state
 
-## Preview13 graphical edition — 2026-12-12 UTC
+## Preview13 verified — 2026-12-12 UTC
 
-Source checkpoint fdb4c64 on GitHub main. The 2.352 GB ISO passed 144 guest tests, content audit and offline Calamares installation with Secure Boot. Check the latest handoff for disk startup and USB results.
+Preview13 is the sole retained local image. Virtual USB reached Plasma under legacy BIOS and Secure Boot. Offline Secure Boot installation and both installed desktop choices passed. Project storage is 3.78 GB after cleanup. See [measurements](docs/RESOURCE_EFFICIENCY.md) for the workload and profile limits. Historical notes below describe earlier stages.
 
 ## Preview12b verified — 2026-12-11
 

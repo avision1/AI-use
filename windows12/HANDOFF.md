@@ -1,8 +1,14 @@
-# Windows12 restart handoff — 2026-11-06 America/Chicago
+# Windows12 engineering handoff
 
-## Preview13 offline install — 2026-12-12 UTC
+## Preview13 delivery — 2026-12-12 UTC
 
-Preview13 passed the expanded audit. Calamares completed offline and rebooted in a 3 GiB Secure Boot guest using the independent package pool. See artifacts/calamares-secure-preview13 and docs/RESOURCE_EFFICIENCY.md. The builder disk was retired. Check the installed-light-preview13 controller and lock before starting any other VM. Keep Preview12b until installed login and media checks pass.
+This checkpoint supersedes prior retention and running-job notes. GitHub main source fdb4c64, installation checkpoint 241e78f. Preserve unrelated local divergence. No active builder, monitor or VM. Runner lock free. Allocation 3.78 GB of 30 GB. Disposable test disks, the builder disk and Preview12b ISO are retired. Keep Preview13, checksums, audit, signed inputs, frozen source and measurements. GitHub contains source and summaries only.
+
+From windows12 run `(cd artifacts/vm-build-preview13 && sha256sum -c SHA256SUMS)`. SHA-256 `ea75915474b13f82a86dc8c17c1407225cffbc04e5578505ac8767a2fbb5d319`. See [VM and USB guide](docs/VM_QUICKSTART.md) and [measurements](docs/RESOURCE_EFFICIENCY.md). Review artifacts/usb-bios-preview13 and artifacts/usb-uefi-secure-preview13 screen-0003.ppm for live Plasma. Calamares installed offline on Secure Boot virtual DVD at 3 GiB. Both installed sessions started without media at 2 GiB. Fresh installation required for new disk tests. The next independent gate is an offline legacy BIOS install. No physical drive testing or hardware certification.
+
+## Historical checkpoints
+
+Preview12b passed offline Secure Boot installation, both installed desktops and Secure Boot USB before replacement. Its SHA-256 remains in the VM guide. Preview13 passed 144 guest tests and the expanded audit. See RUNBOOK.md for the exact repeat command and docs/RESOURCE_EFFICIENCY.md for frozen input hashes.
 
 ## Preview12b verified and Preview13 build — 2026-12-11
 

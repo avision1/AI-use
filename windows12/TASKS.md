@@ -2,7 +2,9 @@
 
 ## Preview13 validation — 2026-12-12 UTC
 
-The audit and offline UEFI Secure Boot installation passed. Confirm disk startup with no ISO, idle RAM and PDF export in both sessions, then test BIOS and Secure Boot virtual USB. Retire stopped test disks after preserving evidence.
+Completed content audit, offline Secure Boot installation, disk startup, idle RAM, batch conversion and both virtual USB live boots. Stopped guests and retired disposable images. Further coverage includes legacy BIOS installation on this edition, networking, updates, suspend and device-specific peripherals. Half ISO size and a general 2× performance gain remain unverified. Retain the working ISO during experiments.
+
+## Historical tasks
 
 ## Preview12 validation — 2026-12-11
 

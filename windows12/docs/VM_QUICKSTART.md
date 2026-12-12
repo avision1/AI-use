@@ -1,6 +1,6 @@
 # Install Windows12 in a virtual machine
 
-Use the Debian amd64 preview ISO and a new virtual disk. Preview10 completed offline Calamares installation at 3 GiB under KVM Secure Boot and launched installed Plasma Wayland at 2 GiB. The earlier `clockfix-003` image passed offline Calamares and installed Plasma under both SeaBIOS and normal OVMF UEFI. [Current preview provenance](../HANDOFF.md#preview9-optimization-restart--2026-11-30) · [Earlier VM checks](../HANDOFF.md#daily-drive-validation--2026-11-20)
+Use a new virtual disk. Preview13 installed offline in a Secure Boot VM with 3 GiB RAM. Both installed desktops started with 2 GiB. The BIOS and Secure Boot USB tests used emulated media. [Current handoff](../HANDOFF.md)
 
 ## Verify the image
 
@@ -14,6 +14,7 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 
 | Build | ISO SHA-256 |
 | --- | --- |
+| Preview13 graphical | `ea75915474b13f82a86dc8c17c1407225cffbc04e5578505ac8767a2fbb5d319` |
 | Preview12b compact | `ce268074baf56d1bc05bf7dbf87151b74774b4e23dd110d556928b53c7f9a421` |
 | Preview11b compact | `95f3ad02752b6913dc2a5477d9754f787d573e69ed9b299353231e263047907d` |
 | Preview10 | `ac49f178d6218665245c25af78ddff840bb2da5658b487b33aa770852aa0aa55` |
@@ -23,9 +24,11 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 | Preview5 | `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84` |
 | `clockfix-003` | `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54` |
 
-## Preview12b live media
+## Preview13 live media
 
-The local build is `artifacts/vm-build-preview12b/windows12-amd64-preview.iso` (2,659,762,176 bytes). Choose **Live system (amd64)** at the Debian boot menu for the desktop with firmware. Open **Install Debian** there for the graphical Calamares installer. The separate **Start installer** option has a smaller firmware collection and may lack drivers for a particular adapter.
+The local image is `artifacts/vm-build-preview13/windows12-amd64-preview.iso` (2,351,726,592 bytes). Select the live desktop and open **Install Debian** to use Calamares. This edition has a graphical installer only. For a lower-memory desktop after installation, open **Desktop Session** at the bottom left of the sign-in screen and choose **IceWM Session**. Select **Plasma (Wayland)** there to switch back at a subsequent login.
+
+In Dolphin, select documents from a single folder and right-click **Export to PDF folder**. A new folder opens with the PDFs. Repeat exports create numbered folders. Use distinct base names so each document can have its own PDF. Supported extensions include TXT, ODT, ODS, ODP, ODG, DOCX, XLSX and PPTX.
 
 For USB use, choose a spare 4 GB or larger flash drive. Back up the drive and confirm its model and capacity. Writing an image erases that drive. Use a disk-image writer in raw image mode and select the verified ISO. Use the writer's verification option, then select the USB drive in the computer's one-time boot menu. Start in live mode and check graphics, keyboard, storage, Wi-Fi, sound, suspend and resume before considering installation. Keep a separate backup and recovery media for the existing system. Physical hardware compatibility varies.
 
@@ -34,7 +37,7 @@ For USB use, choose a spare 4 GB or larger flash drive. Back up the drive and co
 | Setting | Value |
 | --- | --- |
 | Guest type | Debian 13, x86-64 |
-| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview11b also completed installation at 3 GiB and reached its installed Plasma desktop at 2 GiB, under KVM. |
+| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview13 completed installation at 3 GiB and reached its installed Plasma desktop at 2 GiB, under KVM. |
 | Storage | One new 20 GiB or larger virtual disk. Use 32 GiB if you plan to keep local documents or add applications. The tests used a qcow2 image attached as a VirtIO block disk. |
 | Display and pointer | 2D VirtIO VGA and a virtual USB tablet |
 | Network | One VirtIO Ethernet adapter in NAT mode for browsing and updates. You can leave it disconnected during installation. |
@@ -44,9 +47,9 @@ Choose the profile verified for your image and keep it for subsequent boots.
 
 | Firmware | QEMU configuration | Verified evidence |
 | --- | --- | --- |
-| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview11b booted the live desktop as a read-only virtual USB disk under KVM. |
+| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview13 booted the live desktop as a read-only virtual USB disk under KVM. |
 | UEFI | Plain OVMF, `q35`, KVM with host CPU, SMM off, persistent VM-specific NVRAM | `clockfix-003` install, disk boot, Plasma login and Calc. |
-| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview11b booted a virtual USB disk, installed from virtual DVD and signed into an ISO-free Plasma desktop. |
+| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview13 booted a virtual USB disk, installed from virtual DVD and signed into an ISO-free Plasma desktop. |
 
 Keep the VM limited to its own disk and optical drive. For a lab run that needs recorded screenshots and logs, use the project's contained test tools. [Desktop harness](DESKTOP_TEST.md)
 

@@ -1,5 +1,28 @@
 # Resource efficiency
 
+## Preview13 installed session tests — 2026-12-12 UTC
+
+Project allocation via `du -sx -B1 .` fell from the recorded 11.40 GB Preview11b checkpoint to 3.78 GB after cleanup (67% smaller). The earlier checkout retained a disposable installation disk. The current checkout retains the verified ISO, tools and QA records without that disk. This is a workspace saving. The ISO shrank 21% from Preview10 and the installed filesystem still uses about 6.3 GB.
+
+Two fresh children of the same offline installation used two host-model KVM CPUs, Secure Boot, VirtIO 2D and 2 GiB RAM. Each ran twelve five-second samples with Konsole open starting at roughly 105 seconds uptime. Memory used is MemTotal minus median MemAvailable. Startup is systemd kernel plus userspace time, excluding firmware and interactive login.
+
+| Measure | Plasma Wayland | IceWM X11 |
+| --- | ---: | ---: |
+| Startup | 7.692 s | 7.622 s |
+| Root filesystem used | 6,274,220,032 bytes | 6,252,179,456 bytes |
+| Median RAM used | 1,159 MiB | 440 MiB |
+| Median idle CPU | 99.80% | 99.45% |
+| Median swap used | 256 KiB | 0 |
+| Eight separate exports (s) | 4.558, 3.811 | 3.907, 3.603 |
+| Eight together (s) | 1.621, 1.626 | 1.542, 1.599 |
+| Throughput ratio | 2.58× | 2.39× |
+
+Choosing IceWM reduced measured idle RAM by 62%. Plasma retains the richer desktop and slightly higher CPU idle fraction. One boot per desktop limits the comparison.
+
+For each desktop, create eight text files numbered 1 to 8 using seq from ten times the file number through 1010 inclusive. Time separate headless LibreOffice PDF conversions, then two runs of `windows12-export-pdf *.txt`, then separate conversions again. Ratios divide the mean individual-loop time by the mean batch time. Both desktops preserved all eight source hashes. All 32 timed batch outputs matched the separate conversions via pdftotext. IceWM also exported from Dolphin before the timed runs and opened a 17-page PDF directly in Okular. Those eight extracted texts matched too. This tests text content and throughput on this workload only. It does not establish visual fidelity for complex documents or a system-wide speedup.
+
+Local evidence remains under artifacts/installed-light-preview13 and artifacts/installed-plasma-preview13 (idle JSON, serial.log, screenshots and result.json). Both baseline checks passed. The disposable disks have been removed.
+
 ## Preview13 graphical edition — 2026-12-12 UTC
 
 The 2,351,726,592-byte ISO is 21.0% smaller than Preview10 (2,977,595,392 bytes). Reaching 50% requires another 862,928,896 bytes. SquashFS occupies 2,131,087,360 bytes, so even removing every byte outside the compressed filesystem would miss that target. Track project storage, ISO size and installed disk space separately.
