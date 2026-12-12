@@ -4,6 +4,8 @@ This is the continuation point for the context-aware web novel narrator. Read th
 
 ## Current state
 
+December 11 · Phase 4 approved. [Local review](../README.md#local-review) passed two focused tests. Playback, speaker correction and conservative offline attribution improvements approved and pending. Earlier Phase 4 holds are superseded.
+
 December 11 · **257 offline tests passed.** [NovelScraper import](../README.md#import-novelscraper-chapters) preserved all nine sampled chapters across three books. Verified 1,014 source spans and skipped 11 punctuation-only fragments. Local identification assigned 10 of 186 dialogue beats, an unscored coverage result. The [sample chapter](../work/drive-test/sample-2/chapter-1.m4b) rendered in 72 clips, decoded cleanly and ran 467.221 seconds with no quality warnings or API calls. Keep all real samples in ignored `work/drive-test/`.
 
 December 11 · **250 offline tests passed.** The built wheel contains both CLIs and all source assets. [Reader book export](../README.md#use-a-cached-reader-book-for-local-m4b-narration) preserved the original text of the one cached FanMTL chapter in the 398-entry catalog. The local web reader served the catalog and assets. The 417.621-second [local M4B](../work/cli-check/fanmtl-ch1.m4b) decoded without warnings. Rerun reused 114/114 clips and reproduced identical bytes, with zero Gemini requests. The preserved local cache is in `.scratch/fanmtl-smoke`. The AI-use checkout excludes the old local project via sparse checkout. Keep both GitHub main branches synchronized, replacing only the `amazing-tts` subtree of AI-use after checking the remote parent.

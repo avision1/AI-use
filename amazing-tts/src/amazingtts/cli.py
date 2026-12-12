@@ -502,6 +502,11 @@ def _live_options(parser: argparse.ArgumentParser, *, lite: bool = True) -> None
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="amazingtts")
     commands = parser.add_subparsers(dest="command", required=True)
+    from .dashboard import serve
+    dashboard = commands.add_parser("dashboard", help="Review chapters, speakers and recorded clips locally")
+    dashboard.add_argument("db", type=Path)
+    dashboard.add_argument("--port", type=int, default=8765)
+    dashboard.set_defaults(handler=serve)
     pronounce = commands.add_parser("pronounce", help="Review or edit a book's pronunciation dictionary")
     pronounce.add_argument("manifest", type=Path)
     changes = pronounce.add_mutually_exclusive_group()

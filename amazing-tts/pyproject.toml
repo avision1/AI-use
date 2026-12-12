@@ -27,5 +27,5 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 amazing_tts = ["static/*.html", "static/*.js", "static/*.css"]
-amazingtts = ["*.sql"]
+amazingtts = ["*.sql", "dashboard.css"]
 ingest_web = ["sites.json"]

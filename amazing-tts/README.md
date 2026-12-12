@@ -294,3 +294,7 @@ chapters or sends text to a model. Existing reader scripts, custom voice
 blends and their approvals remain in the original library. To use the local
 speaker resolver, run `identify` on the exported manifest with a separate
 database and render in `cast` mode.
+
+## Local review
+
+Run `amazingtts dashboard work/raw.sqlite3` after identification. Open http://127.0.0.1:8765 in your browser. Use `--port` to change the port. Choose a chapter, then select **Unassigned** to review unresolved dialogue. Refresh after a render. The clip counts show recorded completions and do not check the files on disk.
