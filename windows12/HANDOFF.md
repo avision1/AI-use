@@ -1,5 +1,11 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview11b correction — 2026-12-11
+
+The first Preview11 live ISO booted in an offline Secure Boot guest but failed Calamares at the GRUB step. The new ISO audit rejected the missing offline package pool. Its stopped test disk and ISO were removed. Preserve the serial helper trace and installation captures in `artifacts/calamares-secure-preview11/`.
+
+The corrected build restores Debian Installer and disables only the separate firmware bundle. Frozen source SHA-256 `00df6647f01f3e5dd6508faf50744510953b3026bdf41dfaed03554772bef174` passed 138 tests in the builder. [Build and audit commands](RUNBOOK.md#preview11-compact-build). Check `artifacts/vm-build-preview11b/build.exit`, `.work/preview11b.log`, runner lock, QMP and the active descriptor before resuming. Guest tests alone do not establish installability.
+
 ## Restart under 30 GB — 2026-12-11
 
 GitHub main [dbfda438](https://github.com/avision1/AI-use/commit/dbfda438c9d301b3ace430274bf5574f0c0e0c20) contains the build changes. Local main started at c328d82 with identical Windows12 sources to pre-change remote main but divergent shared history. Preserve unrelated work and never force push. Older retained-disk instructions below are historical.

@@ -1,5 +1,19 @@
 # Resource efficiency
 
+## Rejected Preview11 compact media
+
+The first image failed offline Calamares installation at the UEFI bootloader step. The live boot passed, but removing Debian Installer also removed the package pool required by the Calamares bootloader helper. The revised audit rejected this ISO for seven missing packages before cleanup. Preview11b keeps both installers and suppresses only the additional installer firmware collection.
+
+| Component | Preview10 bytes | Preview11 bytes |
+| --- | ---: | ---: |
+| Hybrid ISO | 2,977,595,392 | 2,335,047,680 |
+| Live SquashFS extent | 2,164,686,848 | 2,165,063,680 |
+| Other media contents and padding | 812,908,544 | 169,984,000 |
+
+The rejected build saved 642,547,712 bytes (21.58%). It uses Calamares for offline installation and omits the second Debian Installer path and its media payload. The desktop still includes Chromium, LibreOffice, printing, accessibility and firmware. The compressed filesystem grew by 376,832 bytes. Even with zero boot overhead, it exceeds the half-size target of 1,488,797,696 bytes by 676,265,984 bytes. Downloading the office suite or drivers later would change offline functionality.
+
+Preview11 sets two glibc arenas and a 256 KiB trim threshold for the Plasma shell service. These settings target retained heap memory. The desktop package leaves the rest of the system's service defaults alone. Measure available memory, swap use and interaction latency before accepting this experiment.
+
 ## Tool bootstrap memory — 2026-12-11
 
 On Mint 22.3, two fresh Python processes read the same three authenticated Noble main indexes in filename order. Each retained all 20,512 records. Peak RSS through parsing fell from 132,340 KiB to 48,716 KiB (63.2%). The old parser loaded each whole decompressed index and all fields. The new reader streams records and retains the seven fields used by the resolver. Concatenating sorted-key Python JSON for those fields produced identical SHA-256 `8f3f52d75eb35efcfaa6ac100141bdabd502ad07c3f44d0302c792d8af21d731`. This measures parsing only. Desktop RAM, ISO size and full-build peak allocation need separate measurements.

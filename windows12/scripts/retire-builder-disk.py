@@ -143,7 +143,8 @@ def verify_build(selected, active, audit_path, snapshots):
             or not re.fullmatch('[0-9a-f]{32}', str(run.get('active_run_nonce')))
             or (active['fresh_run'] == selected['fresh_run'] and active.get('nonce') != run.get('active_run_nonce'))
             or not isinstance(command, list)
-            or [(flag, option) for flag, option in zip(command, command[1:]) if flag == '-drive'] != [('-drive', drive)]):
+            or [(flag, option) for flag, option in zip(command, command[1:]) if flag == '-drive'] not in (
+                [('-drive', drive)], [('-drive', drive + ',discard=unmap')])):
         raise ValueError('Run record does not attest the named fresh-run builder')
     base = read_json(export('input-provenance.json'), snapshots)
     base_name = Path(urlsplit(base.get('url', '')).path).name

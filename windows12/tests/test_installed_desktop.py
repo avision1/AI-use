@@ -274,6 +274,22 @@ class InstalledDesktopTests(unittest.TestCase):
         self.assertIs(nodes[1]['read-only'], True)
         self.assertNotIn('backing', nodes[-1])
 
+    def test_usb_boot_is_read_only_and_exclusive(self):
+        self.args.usb_boot = True
+        self.args.network = 'none'
+        arguments = (self.args, self.iso, 'qemu', 'bios', 'data', self.output)
+        command = self.module['desktop_command'](*arguments)
+        self.assertIn('usb-storage,bus=usb.0,drive=live-iso,removable=on', command)
+        self.assertFalse(any('ide-cd' in arg for arg in command))
+        nodes = [json.loads(command[i+1]) for i, arg in enumerate(command) if arg == '-blockdev']
+        self.assertEqual(len(nodes), 2)
+        self.assertTrue(all(node['read-only'] is True for node in nodes))
+        with self.assertRaisesRegex(ValueError, 'USB boot'):
+            self.module['desktop_command'](*arguments, self.output / 'other.qcow2')
+        self.args.network = 'user'
+        with self.assertRaisesRegex(ValueError, 'USB boot'):
+            self.module['desktop_command'](*arguments)
+
     def test_diagnostic_profiles_preserve_live_and_installed_block_graphs(self):
         source = self.source()
         firmware = self.root / 'firmware/bios-256k.bin'

@@ -765,6 +765,9 @@ def require_accelerator(args):
 
 def desktop_command(args, iso, qemu, firmware, datadir, output, disk=None, source=None):
     serial = output / 'serial.log'
+    usb = getattr(args, 'usb_boot', False)
+    if type(usb) is not bool or (usb and (source or disk or args.network != 'none')):
+        raise ValueError('USB boot requires only an offline read-only live ISO')
     cpu_profile, (video_device, video_rom) = diagnostic_profiles(args)
     uefi = args.firmware_profile in UEFI_PROFILES
     secure = args.firmware_profile == 'uefi-secure'
@@ -786,7 +789,7 @@ def desktop_command(args, iso, qemu, firmware, datadir, output, disk=None, sourc
         command += ['-no-reboot']
     command += ['-device', video_device + ',romfile=' + str(Path(firmware).parent / video_rom),
                '-device', 'qemu-xhci,id=usb', '-device', 'usb-tablet,bus=usb.0',
-               '-boot', 'order=c,menu=off' if source else 'order=d,menu=off',
+               '-boot', 'order=c,menu=off' if source or usb else 'order=d,menu=off',
                '-D', str(output / 'qemu-debug.log'), '-serial', 'file:' + str(serial)]
     if uefi:
         command += ['-blockdev', json.dumps({'driver': 'file', 'filename': str(uefi_paths(args.firmware_profile)['code']),
@@ -799,7 +802,8 @@ def desktop_command(args, iso, qemu, firmware, datadir, output, disk=None, sourc
     if not source:
         command += ['-blockdev', json.dumps({'driver': 'file', 'filename': str(iso), 'node-name': 'iso-file', 'read-only': True}),
                     '-blockdev', json.dumps({'driver': 'raw', 'file': 'iso-file', 'node-name': 'live-iso', 'read-only': True}),
-                    '-device', 'ide-cd,drive=live-iso,id=cdrom']
+                    '-device', ('usb-storage,bus=usb.0,drive=live-iso,removable=on' if usb
+                                else 'ide-cd,drive=live-iso,id=cdrom')]
     if args.network == 'user':
         command += ['-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,romfile=']
     else:
@@ -973,11 +977,15 @@ def main():
     parser.add_argument('--video', choices=tuple(VIDEO_PROFILES), default='standard', help='Standard VGA or 2D virtio-vga; no host GPU access')
     parser.add_argument('--firmware-profile', choices=('bios', *UEFI_PROFILES), default='bios',
                         help='BIOS, authenticated normal UEFI, or authenticated UEFI Secure Boot with SMM')
+    parser.add_argument('--usb-boot', action='store_true',
+                        help='Present the hybrid ISO as the only read-only USB disk, offline')
     parser.add_argument('--disk-size', help='Optional NEW disposable qcow2, 8G–128G; no existing disk accepted')
     parser.add_argument('--network', choices=('none', 'user'), default='none', help='No networking, or optional user NAT without forwards/shares')
     args = parser.parse_args()
     if bool(args.iso) == bool(args.installed_result):
         parser.error('Supply exactly one ISO or --installed-result')
+    if args.usb_boot and (args.installed_result or args.disk_size or args.network != 'none'):
+        parser.error('--usb-boot requires an offline live ISO without another disk')
     if args.installed_result and args.disk_size:
         parser.error('--disk-size is only supported for live ISO sessions')
     if args.installed_result and args.firmware_profile in UEFI_PROFILES:

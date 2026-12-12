@@ -108,7 +108,7 @@ def main():
  global OUT,WORK
  WORK=BASE_WORK;OUT=bounded(ROOT/'artifacts/vm-build')
  ap=argparse.ArgumentParser(description=__doc__)
- ap.add_argument('--compact',action='store_true',help='Fresh Calamares-only media with live firmware, without separate Debian Installer')
+ ap.add_argument('--compact',action='store_true',help='Fresh dual-installer media with firmware in the live filesystem only')
  ap.add_argument('--prepare',action='store_true',help='Download checksum-verified official builder image only')
  ap.add_argument('--probe',action='store_true',help='Run QEMU TCG firmware for 10s with no disk/network')
  ap.add_argument('--resume',action='store_true',help='Resume an existing VM disk, not a new build')

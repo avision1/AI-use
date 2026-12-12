@@ -68,6 +68,17 @@ class RetireBuilderDiskTest(unittest.TestCase):
                      'source_archive': str(self.paths['checks']), 'source_sha256': source_hash,
                      'expected_package_version': version})
 
+    def test_discard_profile_requires_exact_drive(self):
+        path = self.paths['output'] / 'run.json'
+        record = json.loads(path.read_text())
+        record['command'][-1] += ',discard=unmap'
+        path.write_text(json.dumps(record))
+        self.assertFalse(retire('finished', None, False)['applied'])
+        record['command'][-1] += ',snapshot=on'
+        path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, 'Run record'):
+            retire('finished', None, False)
+
     def test_dry_run_then_apply_preserves_evidence(self):
         result = retire('finished', None, False)
         self.assertFalse(result['applied'])

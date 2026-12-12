@@ -323,6 +323,17 @@ def resolve_image(path, entries):
     raise ValueError('Excessive/cyclic image symlinks')
 
 
+def offline_boot_packages(files):
+    # Calamares installs GRUB from the medium, even on a network-free install.
+    required = {'grub-pc', 'grub-efi', 'grub-efi-amd64', 'grub-efi-amd64-signed',
+                'grub2-common', 'efibootmgr', 'shim-signed'}
+    present = {PurePosixPath(path).name.split('_', 1)[0] for path in files
+               if path.startswith('/pool/') and path.endswith(('_amd64.deb', '_all.deb'))}
+    if required - present:
+        raise ValueError('Offline boot packages missing: ' + ', '.join(sorted(required - present)))
+    return sorted(required)
+
+
 def audit(args, iso, output, result):
     commands = Commands(output)
     iso_before = snapshot(iso)
@@ -353,6 +364,7 @@ def audit(args, iso, output, result):
         raise ValueError('Expected regular /live/filesystem.squashfs absent from ISO')
     if not any(p.startswith('/live/vmlinuz') for p in files) or not any(p.startswith('/live/initrd') for p in files):
         raise ValueError('Live kernel/initrd absent from ISO listing')
+    result['offline_boot_packages'] = offline_boot_packages(files)
     report = commands.run([xorriso, '-indev', iso, '-report_el_torito', 'plain'])
     # xorriso versions may put report lines on either output stream.
     report += (output / f'command-{commands.count:03d}.stderr').read_bytes()

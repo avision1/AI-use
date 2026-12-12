@@ -79,17 +79,17 @@ mkdir -p /root/windows12-build
 cd /root/windows12-build
 apt-get clean
 df -h / /root/windows12-build /project-output
-# The live system and Calamares both use firmware from the chroot.
-installer=live
+# Keep the installer package pool for offline Calamares GRUB installation.
+binary_firmware=true
 case "${WINDOWS12_MEDIA:-dual}" in
- compact) installer=false ;;
+ compact) binary_firmware=false ;;
  dual) ;;
  *) echo "Unknown media profile" >&2; exit 64 ;;
 esac
-echo "Debian Installer: $installer"
+echo "Extra installer firmware: $binary_firmware"
 lb config --cache false --mode debian --distribution trixie --architectures amd64 \
  --binary-images iso-hybrid --archive-areas 'main contrib non-free non-free-firmware' \
- --debian-installer "$installer" --firmware-chroot true --bootappend-live 'boot=live components username=user hostname=windows12' \
+ --debian-installer live --firmware-binary "$binary_firmware" --firmware-chroot true --bootappend-live 'boot=live components username=user hostname=windows12' \
  --iso-application 'Windows12 independent Linux preview' \
  --iso-publisher 'AI-use community project' --iso-volume WINDOWS12_PREVIEW \
  --mirror-bootstrap http://deb.debian.org/debian \

@@ -1,5 +1,11 @@
 # Runbook
 
+## Preview11 compact build
+
+From the contained environment after the storage checks, use a new run name for each build. The corrected run uses `nice -n 19 ionice -c 3 taskset -c 8-11 python3 -B scripts/build-vm.py --fresh-run preview11b --compact --accelerator kvm --cpu-profile host --vcpus 4`. Confirm the new descriptor and start the storage monitor in its own TTY. Both profiles retain Debian Installer and the Calamares boot packages. Omit `--compact` to include an extra firmware collection for Debian Installer. The compact live system still has firmware. Prefer Calamares from the live desktop.
+
+After exit 0 and shutdown, run `python3 -B scripts/audit-iso.py artifacts/vm-build-preview11b/windows12-amd64-preview.iso --source-archive .work/builder/runs/preview11b/checks.tar --output artifacts/audit-preview11b --in-place` with the matching run name and unused output directory. Review the ISO digest, both firmware entries and package evidence before using the dry run and apply modes of `scripts/retire-builder-disk.py`. The compact profile requires interactive Calamares installation and ISO-free manual disk review.
+
 ## Current storage budget — 2026-12-11
 
 From the contained environment, run `du -sx -B1 .`, `df -B1 .` and `free -h` before each VM. The fresh builder requires at least 24 GB of project headroom below 28 GB, so begin with at most 4 GB allocated. Check again after downloads. Start `python3 -B scripts/build-monitor.py --auto-cleanup` alongside the active builder. Exports of at least 1 MiB must fit below the pause threshold. Budget later audits and installations separately. Record the builder allocation before and after guest trim, then retire the stopped disk after successful export and audit. Keep total usage below 30,000,000,000 bytes throughout.
