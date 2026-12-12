@@ -172,7 +172,7 @@ def _distinct_outputs(args):
               if isinstance(value, Path) and key not in {"output", "evidence", "telemetry", "assignment"}}
     if hasattr(args, "observations") and args.observations:
         inputs.update(path.resolve() for path in args.observations)
-    if hasattr(args, "db"):
+    if getattr(args, "db", None):
         inputs.update(Path(str(args.db.resolve()) + suffix) for suffix in ("-wal", "-shm"))
         inputs.update((args.db.with_suffix(".responses.sqlite3").resolve(),
                        args.db.with_name(args.db.name + ".review.sqlite3").resolve()))
@@ -226,7 +226,8 @@ def _render(args: argparse.Namespace) -> dict:
                               if chapter.get("source_title")}
             report = render_audiobook(db, args.mode, narrator, config, pronunciation, synth,
                                        args.cache, output, ffmpeg, args.chapters, chapter_titles=chapter_titles,
-                                       workers=workers, expressive=args.expressive, check_audio=args.check_audio)
+                                       workers=workers, expressive=args.expressive, check_audio=args.check_audio,
+                                       auto_repair=args.auto_repair)
     elapsed = time.perf_counter() - started
     return {"output": str(output), **asdict(report), "wall_elapsed_sec": elapsed,
             "audio_minutes_per_wall_clock_hour": report.audio_duration_sec * 60 / elapsed}
@@ -504,7 +505,9 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     from .dashboard import serve
     dashboard = commands.add_parser("dashboard", help="Review chapters, speakers and recorded clips locally")
-    dashboard.add_argument("db", type=Path)
+    dashboard.add_argument("db", type=Path, nargs="?")
+    dashboard.add_argument("--library", type=Path, default=Path("work/library"))
+    dashboard.add_argument("--source", type=Path, default=Path("/mnt/g/My Drive/NovelScraper"))
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.add_argument("--edit", action="store_true", help="Allow speaker corrections on annotated chapters")
     dashboard.add_argument("--cache", type=Path, help="Trusted WAV folder for clip playback")
@@ -578,6 +581,9 @@ def main(argv: list[str] | None = None) -> int:
     repair.add_argument("--output", type=Path)
     repair.add_argument("--chapters", type=int, nargs="+")
     repair.set_defaults(handler=_render)
+    for command in (render, narrate):
+        command.add_argument("--auto-repair", action="store_true",
+                             help="Rebuild suspect clips, retry bad audio twice and verify AAC decoding")
     for command in (render, narrate, repair):
         command.add_argument("--expressive", action="store_true", help="Experimental dialogue pacing")
         command.add_argument("--check-audio", action="store_true", help="Scan WAVs and verify AAC decoding")

@@ -3,6 +3,7 @@
 This is the continuation point for the context-aware web novel narrator. Read the [frozen v2.2 blueprint](../full_implementation_blueprint_v2_2.md) for scope and the [setup guide](../README.md) for commands. The private GitHub repository holds source, tests, and synthetic fixtures. Real Zenda inputs, answer keys, databases, telemetry, and audio live on the user's machine in ignored directories.
 
 ## Current state
+December 11 · [Library, continuous playback, voice previews and automatic repair](../README.md#local-library-and-continuous-playback) passed 37 combined focused tests. Chrome verified byte-range seeking, clip transition, position recovery, missing chapter handling and correction. Local voice preview produced 72,192 frames. Dashboard render controls and context attribution are in progress. Proofread integration requested.
 
 December 11 · **Phase 4 local dashboard, corrections and playback verified. 270 offline tests passed.** See [launch and editing instructions](../README.md#local-review) and [dashboard tests](../tests/test_dashboard.py). Chrome at 375px played a real clip and corrected one dialogue beat on an ignored copy. 71/72 clips remained available. Cast render and edit share a lock. Re-render cast after edits. Keep edits off frozen checkpoints. The first dashboard checkpoint was amazingtts `79811be`, AI-use `dc601e6`. Keep publishing identical trees to both main branches.
 

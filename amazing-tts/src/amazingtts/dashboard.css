@@ -34,3 +34,6 @@ audio { width:100%; max-width:420px; height:36px }
 :target { background:#fff6d9 }
 aside { margin-top:1em; padding:12px; background:#e0eee8 }
 article aside { grid-column:1/-1 }
+#player { margin:20px 0; display:flex; flex-wrap:wrap; gap:12px; align-items:center }
+#player audio { width:100%; min-width:0 }
+#player output { flex-basis:100%; color:#36565c }

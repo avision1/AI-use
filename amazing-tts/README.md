@@ -309,3 +309,11 @@ amazingtts dashboard work/raw.sqlite3 --edit --cache work/raw-wav
 - **Change speaker** is available on completed dialogue with `--edit`. Pick a character, type a new name or clear the field to unassign. Save writes to the database immediately. Cast rendering and edits are mutually exclusive. A stale edit requires a refresh.
 - **After editing**, run the original cast render command again. Only the affected cast record is removed. Existing M4B exports are unchanged until rendered again. Profile-migrated databases support review only.
 - **Updated local identification** recognizes additional explicit tags. Use a fresh database for a new comparison. Existing imported spans and completed assignments are preserved on resume. Keep frozen evaluation databases read-only.
+
+## Local library and continuous playback
+
+Run `amazingtts dashboard --edit` from the project directory for a multi-book library in `work/library`. Override the local workspace with `--library PATH` and the NovelScraper mount with `--source PATH`. Each import uses a separate local database, inputs and WAV cache. Choose a complete range or all chapters. A source folder is imported once per library. The source is read-only. Opening without `--edit` disables import and changes.
+
+Use **Manage voices** to preview installed voices locally and choose a voice per character. Saving drops only affected cast records. The **Listen** player advances through cached clips across chapters. It saves the position in this browser for each database, supports chapter jumps and stops at gaps. Keep the same port and browser to resume.
+
+Use `--auto-repair` on `render` or `narrate` to check cached and new audio, regenerate suspect clips, and verify the final decode. After three unsuccessful synthesis attempts for a key the export stops. Previous output and verified progress remain available. Persistent faults can require a different voice or manual review.

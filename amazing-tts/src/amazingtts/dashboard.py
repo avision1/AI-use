@@ -1,5 +1,8 @@
 """Local chapter and cast review for one narration database."""
 
+import hashlib
+import json
+import re
 import secrets
 import sqlite3
 from urllib.parse import parse_qs
@@ -47,7 +50,29 @@ def snapshot(path, chapter=None, unresolved=False):
         return chapters, current, beats, names
 
 
-def page(chapters, current, beats, names, unresolved, token, cache, saved):
+def player_panel(path):
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        tracks = db.execute("""
+            SELECT c.chapter_num,b.beat_id,a.status='ok',n.status='ok'
+            FROM chapters c JOIN beats b USING(chapter_id)
+            LEFT JOIN audio_renders a ON a.beat_id=b.beat_id AND a.mode='cast'
+            LEFT JOIN audio_renders n ON n.beat_id=b.beat_id AND n.mode='narrator'
+            ORDER BY c.chapter_num,b.seq_order
+        """).fetchall()
+    if not any(t[2] or t[3] for t in tracks):
+        return ""
+    key = hashlib.sha256(str(path.resolve()).encode()).hexdigest()
+    options = "".join(f'<option value="{n}">Chapter {n}</option>' for n in dict.fromkeys(t[0] for t in tracks))
+    return f"""<section id="player" data-book="{key}" data-tracks="{escape(json.dumps(tracks))}">
+    <strong>Listen</strong>
+    <select id="jump" aria-label="Playback chapter">{options}</select>
+    <select id="mode" aria-label="Playback mode"><option value="cast">Cast</option>
+    <option value="narrator">Narrator</option></select>
+    <audio controls preload="metadata" aria-label="Continuous playback"></audio>
+    <output></output></section><script src="player.js" defer></script>"""
+
+
+def page(chapters, current, beats, names, unresolved, token, cache, saved, panel="", library=False):
     number = current["chapter_num"]
     options = "".join(
         f'<option value="{c["chapter_num"]}" {"selected" if c == current else ""}>'
@@ -61,7 +86,7 @@ def page(chapters, current, beats, names, unresolved, token, cache, saved):
         controls = ""
         if token and dialogue and current["status"] == "ok":
             controls = f"""<details><summary>Change speaker</summary>
-            <form method="post" action="/correct/{key}">
+            <form method="post" action="correct/{key}">
             <input type="hidden" name="token" value="{token}">
             <input type="hidden" name="previous" value="{beat['speaker_id'] or 0}">
             <input list="cast" aria-label="Speaker name" maxlength="100" name="name"
@@ -72,7 +97,7 @@ def page(chapters, current, beats, names, unresolved, token, cache, saved):
         if cache:
             for mode in ("cast", "narrator"):
                 if beat[mode + "_ok"]:
-                    controls += f'<label>{mode.title()} clip</label><audio controls preload="none" aria-label="{mode} clip" src="/clip/{key}/{mode}"></audio>'
+                    controls += f'<label>{mode.title()} clip</label><audio controls preload="none" aria-label="{mode} clip" src="clip/{key}/{mode}"></audio>'
         rows.append(f'<article id="beat-{key}"><b class="{tone}">{escape(speaker)}</b>'
                     f'<span>{escape(beat["clean_text"])}</span>{controls}</article>')
     suggestions = "".join(f'<option value="{escape(name)}"></option>' for name in names)
@@ -90,9 +115,11 @@ def page(chapters, current, beats, names, unresolved, token, cache, saved):
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chapter {number} · AmazingTTS</title><style>{css}</style></head>
     <body><header><strong>▥ &nbsp; AmazingTTS</strong><span>Local review · {'Editing enabled' if token else 'Read only'}</span></header>
-    <main><datalist id="cast">{suggestions}</datalist>
+    <main>{'<a href="../../">← Library</a>' if library else ''}<datalist id="cast">{suggestions}</datalist>
     <p>{done} of {len(chapters)} chapters annotated</p>
     <h1>{escape(current['novel_title'])}</h1>
+    {'<a href="voices">Manage voices →</a>' if token else ""}
+    {panel}
     <form><select name="chapter" aria-label="Chapter">{options}</select>
     <button>Open chapter</button></form>
     <div class="cards">{''.join(cards)}</div>
@@ -103,7 +130,7 @@ def page(chapters, current, beats, names, unresolved, token, cache, saved):
     {''.join(rows) or '<p>No matching passages in this chapter.</p>'}</main></body></html>"""
 
 
-def create_app(path, *, edit=False, cache=None):
+def create_app(path, *, edit=False, cache=None, library=False):
     if cache is not None:
         cache = cache.resolve()
         if not cache.is_dir():
@@ -118,11 +145,18 @@ def create_app(path, *, edit=False, cache=None):
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     if cache:
+        @app.get("/player.js")
+        def script():
+            return Response(files("amazingtts").joinpath("player.js").read_bytes(), media_type="text/javascript")
+
         @app.get("/clip/{beat_id}/{mode}")
-        def clip(beat_id: int, mode: str):
-            return playback(path, cache, beat_id, mode)
+        def clip(beat_id: int, mode: str, request: Request):
+            return playback(path, cache, beat_id, mode, request.headers.get("range"))
 
     if token:
+        from .dashboard_voices import register_voices
+        register_voices(app, path, token)
+
         @app.post("/correct/{beat_id}")
         async def update(beat_id: int, request: Request):
             from starlette.concurrency import run_in_threadpool
@@ -141,17 +175,18 @@ def create_app(path, *, edit=False, cache=None):
                 return PlainTextResponse(str(exc), status_code=409)
             except (sqlite3.Error, OSError, OverflowError):
                 return PlainTextResponse("Could not save. Check database access and refresh.", status_code=409)
-            return RedirectResponse(f"/?chapter={chapter}&saved={beat_id}#beat-{beat_id}", status_code=303)
+            return RedirectResponse(f"../?chapter={chapter}&saved={beat_id}#beat-{beat_id}", status_code=303)
 
     @app.get("/", response_class=HTMLResponse)
     def review(chapter: int | None = None, unresolved: bool = False, saved: int | None = None):
         try:
-            html = page(*snapshot(path, chapter, unresolved), unresolved, token, cache, saved)
+            panel = player_panel(path) if cache else ""
+            html = page(*snapshot(path, chapter, unresolved), unresolved, token, cache, saved, panel, library)
         except (sqlite3.Error, ValueError):
             raise HTTPException(503, "Book unavailable. Check the database and refresh.") from None
         return HTMLResponse(html, headers={
             "Cache-Control": "no-store",
-            "Content-Security-Policy": "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+            "Content-Security-Policy": "default-src 'none'; media-src 'self'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
         })
 
     return app
@@ -162,7 +197,12 @@ def serve(args):
 
     if not 1 <= args.port <= 65535:
         raise ValueError("Choose a port between 1 and 65535")
-    uvicorn.run(create_app(args.db, edit=args.edit, cache=args.cache), host="127.0.0.1", port=args.port, access_log=False)
+    if args.db:
+        app = create_app(args.db, edit=args.edit, cache=args.cache)
+    else:
+        from .dashboard_library import library_app
+        app = library_app(args.library, args.source, args.edit)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
     return {"status": "stopped"}
 
 
@@ -197,7 +237,7 @@ def correct(path, beat_id, previous, name):
             return beat["chapter_num"]
 
 
-def playback(path, cache, beat_id, mode):
+def playback(path, cache, beat_id, mode, byte_range=None):
     import hashlib
     import io
     import wave
@@ -221,4 +261,16 @@ def playback(path, cache, beat_id, mode):
                 raise ValueError
     except (ValueError, OSError, EOFError, wave.Error, RuntimeError):
         raise HTTPException(409, "Check the cache directory or render this chapter again.") from None
-    return Response(data, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+    headers = {"Cache-Control": "no-store", "Accept-Ranges": "bytes"}
+    size = len(data)
+    if byte_range:
+        match = re.fullmatch(r"bytes=([0-9]{0,16})-([0-9]{0,16})", byte_range)
+        if not match or not any(match.groups()):
+            raise HTTPException(416, headers={"Content-Range": f"bytes */{size}"})
+        start = int(match[1]) if match[1] else max(0, size - int(match[2]))
+        end = min(size - 1, int(match[2])) if all(match.groups()) else size - 1
+        if start > end:
+            raise HTTPException(416, headers={"Content-Range": f"bytes */{size}"})
+        headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+        return Response(data[start:end+1], status_code=206, media_type="audio/wav", headers=headers)
+    return Response(data, media_type="audio/wav", headers=headers)

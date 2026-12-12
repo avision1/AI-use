@@ -51,6 +51,11 @@ class RenderReport:
     output_sha256: str
     llm_calls: int = 0
     quality_warnings: tuple[dict, ...] = ()
+    quality_repairs: tuple[dict, ...] = ()
+
+
+class _InvalidSpeech(ValueError):
+    """An engine produced invalid samples despite a valid synthesis request."""
 
 
 Synthesizer = Callable[[str, str, TTSConfig, Path], None]
@@ -120,9 +125,9 @@ class KokoroSynthesizer:
         beat_pause = params.pop("beat_pause", 0.0)
         samples, sample_rate = self.engine.create(text, voice=voice_id, speed=config.speech_rate, **params)
         if sample_rate != config.sample_rate:
-            raise ValueError(f"Kokoro produced {sample_rate} Hz, expected {config.sample_rate} Hz")
+            raise _InvalidSpeech(f"Kokoro produced {sample_rate} Hz, expected {config.sample_rate} Hz")
         if samples.size == 0 or not np.isfinite(samples).all():
-            raise ValueError("Kokoro produced empty or non-finite audio")
+            raise _InvalidSpeech("Kokoro produced empty or non-finite audio")
         pcm = np.rint(np.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
         if beat_pause:
             ending = text.rstrip(" \t\r\n\"'”’)]")
@@ -176,20 +181,42 @@ class _Clip:
     path: Path
     digest: str
     warnings: tuple[str, ...]
+    retries: tuple[str, ...] = ()
 
 
-def _verified_clip(path, digest, config, check_audio):
+@dataclass
+class _RepairCheck:
+    spoken_text: str
+    speech_rate: float
+    rejected_cache: str | None = None
+
+    def validate(self, path):
+        issues = inspect_clip(path, spoken_text=self.spoken_text, speech_rate=self.speech_rate)
+        if issues:
+            raise ValueError(", ".join(issues))
+
+
+def _validate_pcm(path, config, check_audio, strict):
+    _wav_frames(path, config.sample_rate)
+    if strict:
+        strict.validate(path)
+        return ()
+    return tuple(inspect_clip(path)) if check_audio else ()
+
+
+def _verified_clip(path, digest, config, check_audio, strict):
     try:
-        if path.is_file() and sha256_file(path) == digest:
-            _wav_frames(path, config.sample_rate)
-            warnings = tuple(inspect_clip(path)) if check_audio else ()
-            return _Clip(path, digest, warnings)
-    except (OSError, EOFError, ValueError, wave.Error):
-        pass
+        if not path.is_file() or sha256_file(path) != digest:
+            raise ValueError("missing WAV or checksum mismatch")
+        warnings = _validate_pcm(path, config, check_audio, strict)
+        return _Clip(path, digest, warnings)
+    except (OSError, EOFError, ValueError, wave.Error) as exc:
+        if strict:
+            strict.rejected_cache = str(exc) or "Invalid WAV data"
     return None
 
 
-def _shared_cache(directory, cache, config, blocked, check_audio):
+def _shared_cache(directory, cache, config, blocked, check_audio, checks):
     for path in Path(directory).glob("*.wav"):
         match = re.fullmatch(r"([0-9a-f]{64})-([0-9a-f]{64})[.]wav", path.name)
         if not match:
@@ -197,7 +224,7 @@ def _shared_cache(directory, cache, config, blocked, check_audio):
         key, digest = match.groups()
         if key in blocked or key not in cache or cache[key] or path.is_symlink():
             continue
-        cache[key] = _verified_clip(path.resolve(), digest, config, check_audio)
+        cache[key] = _verified_clip(path.resolve(), digest, config, check_audio, checks.get(key))
 
 
 def _wav_frames(path: Path, sample_rate: int) -> int:
@@ -213,14 +240,15 @@ def _wav_frames(path: Path, sample_rate: int) -> int:
         return frames
 
 
-def _find_cached_clip(db: sqlite3.Connection, key: str, config: TTSConfig, check_audio: bool) -> _Clip | None:
+def _find_cached_clip(db: sqlite3.Connection, key: str, config: TTSConfig, check_audio: bool,
+                      strict: _RepairCheck | None) -> _Clip | None:
     rows = db.execute(
         """SELECT DISTINCT wav_path, file_sha256 FROM audio_renders
            WHERE status = 'ok' AND synthesis_key = ?""",
         (key,),
     )
     for row in rows:
-        clip = _verified_clip(Path(row["wav_path"]), row["file_sha256"], config, check_audio)
+        clip = _verified_clip(Path(row["wav_path"]), row["file_sha256"], config, check_audio, strict)
         if clip is not None:
             return clip
     return None
@@ -238,21 +266,36 @@ def synthesize_clip(
     return clip.path, key, clip.digest
 
 
-def _synthesize_clip(text, voice_id, config, pronunciation_map, synthesizer, cache_dir, check_audio):
+def _synthesize_clip(text, voice_id, config, pronunciation_map, synthesizer, cache_dir, check_audio,
+                     strict=None):
     key = compute_synthesis_key(text, voice_id, config, pronunciation_map)
     cache = Path(cache_dir).resolve()
     cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".synth-", dir=cache) as directory:
-        temp = Path(directory) / "clip.wav"
-        synthesizer(effective_text(text, pronunciation_map), voice_id, config, temp)
-        _wav_frames(temp, config.sample_rate)
-        # Reject bad output before publishing either the WAV or its DB checkpoint.
-        warnings = tuple(inspect_clip(temp)) if check_audio else ()
-        digest = sha256_file(temp)
-        # The hash in the filename keeps any clip that another render already selected immutable.
-        path = cache / f"{key}-{digest}.wav"
-        os.replace(temp, path)
-    return key, _Clip(path, digest, warnings)
+    spoken = effective_text(text, pronunciation_map)
+    retries = []
+    attempts = 3 if strict else 1
+    for attempt in range(1, attempts + 1):
+        with tempfile.TemporaryDirectory(prefix=".synth-", dir=cache) as directory:
+            temp = Path(directory) / "clip.wav"
+            # Do not retry configuration, model loading or filesystem errors.
+            try:
+                synthesizer(spoken, voice_id, config, temp)
+            except _InvalidSpeech as exc:
+                failure = str(exc)
+            else:
+                try:
+                    warnings = _validate_pcm(temp, config, check_audio, strict)
+                except (FileNotFoundError, ValueError, EOFError, wave.Error) as exc:
+                    failure = str(exc) or "Invalid WAV data"
+                else:
+                    digest = sha256_file(temp)
+                    path = cache / f"{key}-{digest}.wav"
+                    os.replace(temp, path)
+                    return key, _Clip(path, digest, warnings, tuple(retries))
+            if attempt == attempts:
+                detail = f"Audio repair failed after {attempts} attempts: {failure}" if strict else failure
+                raise ValueError(detail)
+            retries.append(failure)
 
 
 def _select_beats(
@@ -374,6 +417,7 @@ def render_audiobook(
     workers: int = 1,
     expressive: bool = False,
     check_audio: bool = False,
+    auto_repair: bool = False,
 ) -> RenderReport:
     if not 1 <= workers <= 16:
         raise ValueError("Choose 1 to 16 workers")
@@ -382,7 +426,7 @@ def render_audiobook(
     return _render(
         db, mode, narrator_voice_id, config, pronunciation_map,
         synthesizer, cache_dir, output_path, ffmpeg, chapters, chapter_titles=chapter_titles, workers=workers,
-        expressive=expressive, check_audio=check_audio,
+        expressive=expressive, check_audio=check_audio or auto_repair, auto_repair=auto_repair,
     )
 
 
@@ -471,22 +515,26 @@ def _render(
     workers: int = 1,
     expressive: bool = False,
     check_audio: bool = False,
+    auto_repair: bool = False,
 ) -> RenderReport:
     if db.in_transaction:
         raise ValueError("Commit outstanding changes before rendering")
     with _output_lock(output_path), ExitStack() as locks:
         if mode == "cast":
             locks.enter_context(cast_lock(db))
+        repairs = []
         clips, calls, hits, elapsed, warnings = _prepare_clips(
             db, mode, narrator_voice_id, config, pronunciation_map,
             synthesizer, cache_dir, chapters, repair, workers, expressive, check_audio,
+            repairs if auto_repair else None,
         )
         started = time.perf_counter()
         digest, duration = export_audiobook(
             clips, config.sample_rate, output_path, ffmpeg, chapter_titles=chapter_titles, verify=check_audio,
         )
         export_elapsed = time.perf_counter() - started
-    return RenderReport(calls, hits, elapsed, export_elapsed, duration, digest, quality_warnings=tuple(warnings))
+    return RenderReport(calls, hits, elapsed, export_elapsed, duration, digest,
+                        quality_warnings=tuple(warnings), quality_repairs=tuple(repairs))
 
 
 def delivery_config(config: TTSConfig, text: str) -> TTSConfig:
@@ -510,6 +558,7 @@ def _prepare_clips(
     workers: int,
     expressive: bool,
     check_audio: bool,
+    repairs: list[dict] | None,
 ) -> tuple[list[tuple[int, Path]], int, int, float, list[dict]]:
     clips: list[tuple[int, Path]] = []
     warnings = []
@@ -528,6 +577,7 @@ def _prepare_clips(
             rows = _select_beats(db, chapters, require_annotation=True)
         requested = []
         cache: dict[str, _Clip | None] = {}
+        checks = {}
         for row in rows:
             voice = narrator_voice_id
             if mode == "cast" and row["beat_kind"] == "dialogue" and row["voice_id"]:
@@ -536,23 +586,27 @@ def _prepare_clips(
                         if expressive and row["beat_kind"] == "dialogue" else config)
             key = compute_synthesis_key(row["clean_text"], voice, settings, pronunciation_map)
             if key not in cache:
-                cache[key] = _find_cached_clip(db, key, config, check_audio)
+                if repairs is not None:
+                    checks[key] = _RepairCheck(effective_text(row["clean_text"], pronunciation_map),
+                                               settings.speech_rate)
+                cache[key] = _find_cached_clip(db, key, config, check_audio, checks.get(key))
             if repair_id is not None and row["beat_id"] != repair_id and cache[key] is None:
                 raise ValueError(f'Repair requires a verified clip for unchanged beat {row["beat_id"]}')
             requested.append((row, voice, key, settings))
         if repair is None and any(value is None for value in cache.values()):
             blocked = {row[0] for row in db.execute("SELECT synthesis_key FROM audio_renders WHERE status != 'ok'")}
-            _shared_cache(cache_dir, cache, config, blocked, check_audio)
+            _shared_cache(cache_dir, cache, config, blocked, check_audio, checks)
         jobs = {}
         for row, voice, key, settings in requested:
             if cache[key] is None:
                 jobs.setdefault(key, (row["clean_text"], voice, settings, pronunciation_map, synthesizer,
-                                      cache_dir, check_audio))
+                                      cache_dir, check_audio, checks.get(key)))
         generated = _generate(iter(jobs.values()), min(workers, max(1, len(jobs))))
         cleanup.callback(generated.close)
         began = last = time.monotonic()
         for done, (row, voice, key, settings) in enumerate(requested, 1):
             clip = cache[key]
+            attempts = 0
             if clip is None:
                 started = time.perf_counter()
                 try:
@@ -564,9 +618,16 @@ def _prepare_clips(
                     raise ValueError("Unexpected synthesis result")
                 cache[key] = clip
                 elapsed += time.perf_counter() - started
-                calls += 1
+                attempts = 1 + len(clip.retries)
+                calls += attempts
             else:
                 hits += 1
+            # Count a repeated synthesis key once, even if several beats share it.
+            strict = checks.pop(key, None)
+            if strict and (strict.rejected_cache or clip.retries):
+                repairs.append({"chapter": row["chapter_num"], "beat_id": row["beat_id"], "clip": done,
+                                "cache_issue": strict.rejected_cache, "retry_issues": list(clip.retries),
+                                "tts_calls": attempts})
             for issue in clip.warnings:
                 warnings.append({"chapter": row["chapter_num"], "clip": done, "issue": issue})
             db.execute(

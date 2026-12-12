@@ -63,6 +63,9 @@ def test_correction_and_playback(book, tmp_path):
     token = re.search('name="token" value="(.*?)"', client.get("/").text)[1]
     form = dict(name="Mira", previous="0", token=token)
     assert client.get("/clip/2/cast").content == data
+    seek = client.get("/clip/2/cast", headers={"Range": "bytes=20-39"})
+    assert seek.status_code == 206 and seek.content == data[20:40]
+    assert client.get("/clip/2/cast", headers={"Range": "bytes=99999-"}).status_code == 416
     assert client.post("/correct/2", data={}).status_code == 403
     assert client.post("/correct/1", data=form).status_code == 409
     with open_db(book) as db, cast_lock(db):

@@ -4,7 +4,7 @@ import wave
 from pathlib import Path
 
 
-def inspect_clip(path: Path) -> list[str]:
+def inspect_clip(path: Path, *, spoken_text: str | None = None, speech_rate: float = 1.0) -> list[str]:
     import numpy as np
 
     total = clipped = quiet = longest = peak = 0
@@ -27,4 +27,13 @@ def inspect_clip(path: Path) -> list[str]:
         warnings.append("possible clipping")
     if longest >= 2 * rate:
         warnings.append("silence of at least two seconds")
+    if spoken_text is not None:
+        # Only flag gross outliers. Leave room for pauses, spelled-out acronyms,
+        # numbers, and long words in otherwise short utterances.
+        words = len(spoken_text.split())
+        normalized_seconds = total / rate * speech_rate
+        if normalized_seconds < max(0.04, words / 15 if words >= 6 else 0):
+            warnings.append("abnormally short speech")
+        if normalized_seconds > 5 + max(2.5 * words, 0.35 * len(spoken_text)):
+            warnings.append("abnormally long speech")
     return warnings
