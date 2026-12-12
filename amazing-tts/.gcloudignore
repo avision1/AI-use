@@ -1,0 +1,18 @@
+# Send only the application, packaging and container build inputs.
+*
+!README.md
+!pyproject.toml
+!.dockerignore
+!deploy/
+deploy/*
+!deploy/Dockerfile
+!deploy/cloudbuild.yaml
+!src/
+!src/**
+src/**/*.egg-info/
+src/**/__pycache__/
+src/**/*.pyc
+**/.env
+**/.env.*
+**/*.key
+**/*.sqlite*

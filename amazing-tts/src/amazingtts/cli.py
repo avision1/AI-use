@@ -23,6 +23,11 @@ def _write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def _export_library(args):
+    from .library import export_library
+    return export_library(args.book, args.directory, args.voice)
+
+
 def _export_epub(args: argparse.Namespace) -> dict:
     from .epub import extract_epub
 
@@ -503,6 +508,11 @@ def main(argv: list[str] | None = None) -> int:
     changes.add_argument("--set", nargs=2, metavar=("TERM", "SPOKEN"))
     changes.add_argument("--remove", metavar="TERM")
     pronounce.set_defaults(handler=_pronounce)
+    library = commands.add_parser("export-library", help="Copy cached reader chapter text into a narration manifest")
+    library.add_argument("book", type=Path, help="Reader book directory containing book.json")
+    library.add_argument("directory", type=Path, help="New destination for the narration inputs")
+    library.add_argument("--voice", default="af_heart")
+    library.set_defaults(handler=_export_library)
     epub = commands.add_parser("export-epub", help="Extract local EPUB chapters and a manifest")
     epub.add_argument("epub", type=Path)
     epub.add_argument("directory", type=Path)

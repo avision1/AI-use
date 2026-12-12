@@ -2,11 +2,11 @@
 
 A shared novel audiobook website and a portable Python engine. Paste a NovelPing or FanMTL book URL to import chapters, proofread and adapt each whole chapter with Gemini, assign persistent character voices, generate local Kokoro speech, and play cached recordings. The Google Cloud deployment shares one edition of each book across listeners.
 
-**Pre-merge status:** working local engine and website; 55 automated tests, live two-chapter scraping, real Kokoro speech/cache smoke test, and desktop/mobile browser checks passed. Google Cloud adapters and deployment files are implemented but not deployed or integration-tested against a real cloud project. See WEB_HISTORY.md.
+**Pre-merge status:** working local engine and website; 55 automated tests, live two-chapter scraping, real Kokoro speech/cache smoke test, and desktop/mobile browser checks passed. Google Cloud adapters and deployment files are implemented but not deployed or integration-tested against a real cloud project. See [the earlier handoff](WEB_HISTORY.md).
 
-## Current listening preview
+## Historical listening preview
 
-The requested *Building an Eternal Dynasty: The Eternal Legacy System* test has **213 readable chapters**, a validated full Chapter 1 script adapted by one lightweight `gpt-6-luna` subagent, and a saved **50-second three-voice audition**. Whole-chapter audio has not been generated. No Gemini API calls were used. The temporary ChatGPT Work preview and rebuild instructions are documented in [LOCAL_PREVIEW.md](LOCAL_PREVIEW.md).
+The historical preview included **213 readable chapters**, a validated full Chapter 1 script adapted by one lightweight `gpt-6-luna` subagent, and a saved **50-second three-voice audition**. Whole-chapter audio has not been generated. No Gemini API calls were used. The temporary ChatGPT Work preview and rebuild instructions are documented in [LOCAL_PREVIEW.md](LOCAL_PREVIEW.md).
 
 ## Run locally
 

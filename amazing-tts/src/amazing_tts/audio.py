@@ -4,11 +4,12 @@ from functools import lru_cache
 import hashlib
 import json
 import math
-import tempfile
 import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+import time
 import wave
 from .storage import digest, atomic_json
 from filelock import FileLock
@@ -45,7 +46,8 @@ def _metadata(path):
         return {}
 
 
-def _wav_duration(path):
+@lru_cache(maxsize=512)
+def _read_duration(path, stamp):
     with wave.open(str(path), "rb") as f:
         frames = f.getnframes()
         if (f.getnchannels(), f.getframerate(), f.getsampwidth()) != (1, 24000, 2) or frames <= 0:
@@ -54,7 +56,15 @@ def _wav_duration(path):
         f.setpos(frames - 1)
         if len(f.readframes(1)) != 2:
             raise ValueError("Truncated PCM data")
-        return frames / 24000
+        f.rewind()
+        while block := f.readframes(24000):
+            if block.count(0) != len(block):
+                return frames / 24000
+        raise ValueError("Silent PCM data")
+
+
+def _wav_duration(path):
+    return _read_duration(path, _stamp(path))
 
 
 def valid_wav(path: Path, manifest=None) -> bool:
@@ -100,7 +110,12 @@ def valid_mp3(path: Path, manifest=None) -> bool:
             expected = manifest.get("sha256") if manifest is not None else None
             if not expected and master_exists:
                 expected = audio_hash(path)
-            return bool(expected and hashes.get("wav") == expected and hashes.get("mp3") == audio_hash(mp3))
+            if hashes.get("mp3") != audio_hash(mp3):
+                return False
+            if expected:
+                return hashes.get("wav") == expected
+            # An older manifest can survive after the WAV was archived.
+            return _decodes(mp3, _stamp(mp3), duration)
         # Old editions had no receipt. Do not serve a copy older than its rebuilt WAV.
         if master_exists and mp3.stat().st_mtime_ns < path.stat().st_mtime_ns:
             return False
@@ -120,7 +135,7 @@ def playback_file(directory: Path, *, listing=False):
         return None
     path = directory / name
     # Listing hundreds of chapters should not decode every legacy MP3.
-    if listing and valid_wav(path, manifest):
+    if listing and not path.with_suffix(".mp3.sha256").exists() and valid_wav(path, manifest):
         return manifest, path
     if valid_mp3(path, manifest):
         return manifest, path.with_suffix(".mp3")
@@ -230,7 +245,6 @@ class Renderer:
             with wave.open(str(tmp), "wb") as combined:
                 combined.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
                 for item in plan:
-                    import time
                     if self.deadline and time.monotonic() > self.deadline:
                         raise RuntimeError("Chapter generation paused at its time budget. Resume to reuse saved segments.")
                     path = cache / f'{item["key"]}.wav'

@@ -4,6 +4,8 @@ This is the continuation point for the context-aware web novel narrator. Read th
 
 ## Current state
 
+December 11 · **250 offline tests passed.** The built wheel contains both CLIs and all source assets. [Reader book export](../README.md#use-a-cached-reader-book-for-local-m4b-narration) preserved the original text of the one cached FanMTL chapter in the 398-entry catalog. The local web reader served the catalog and assets. The 417.621-second [local M4B](../work/cli-check/fanmtl-ch1.m4b) decoded without warnings. Rerun reused 114/114 clips and reproduced identical bytes, with zero Gemini requests. The preserved local cache is in `.scratch/fanmtl-smoke`. The AI-use checkout excludes the old local project via sparse checkout. Keep both GitHub main branches synchronized, replacing only the `amazing-tts` subtree of AI-use after checking the remote parent.
+
 December 11 · Integrated AI-use/amazing-tts at `75bba33` (source tree `4347a18`) in [src/amazing_tts](../src/amazing_tts) alongside [src/amazingtts](../src/amazingtts). Both commands share packaging and CI. The first combined offline run passed 228 tests. See [web engine](WEB_ENGINE.md), [history](WEB_HISTORY.md) and [deployment](DEPLOYMENT.md). Cloud deployment remains untested. The imported reader predates the Phase 4 hold.
 
 December 11 · [Site navigation](../README.md#chapter-navigation-on-supported-sites) passed 22 focused tests. Live NovelFull.net and FreeWebNovel first two chapter URLs matched catalog order. NovelFull.com returned headings only and now fails clearly. NovelPing chapter text was readable. Royal Road returned 403, saved HTML test passed.

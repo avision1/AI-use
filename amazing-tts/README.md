@@ -262,3 +262,23 @@ Where the site blocks direct requests or returns a heading without the story,
 use a locally saved, complete chapter HTML file as `ch_0001.html` under
 `--html-dir DIR`. Catalog mode also needs `catalog.html`. Only import material
 you have permission to use.
+
+## Use a cached reader book for local M4B narration
+
+Point `export-library` at a book directory containing `book.json` and
+`chapters/000001/source.json`. For example, from the repository root:
+
+```bash
+amazingtts export-library "$HOME/.local/share/amazingtts/data/novels/BOOK_ID" work/edition/inputs
+amazingtts ingest work/edition/book.sqlite3 work/edition/inputs/manifest.json
+amazingtts render work/edition/book.sqlite3 narrator --manifest work/edition/inputs/manifest.json \
+  --workers 2 --check-audio --output work/edition/book.m4b
+```
+
+The export locks the reader book while copying the original chapter text
+and titles into a new directory. It reports cached and catalog counts
+separately and rejects gaps in the cached sequence. It never fetches missing
+chapters or sends text to a model. Existing reader scripts, custom voice
+blends and their approvals remain in the original library. To use the local
+speaker resolver, run `identify` on the exported manifest with a separate
+database and render in `cast` mode.
