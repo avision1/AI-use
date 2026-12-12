@@ -1,5 +1,11 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview11b installation verified — 2026-12-11
+
+[Source checkpoint](https://github.com/avision1/AI-use/commit/1a6741367dbc98394307308fb5af79d271956d12) on GitHub main. The corrected builder and monitor stopped. The in-place audit passed and the builder was retired after the dry run. Keep `artifacts/vm-build-preview11b/windows12-amd64-preview.iso`, SHA256SUMS, audit, frozen source and evidence. [Digest and usage](docs/VM_QUICKSTART.md).
+
+The Secure Boot installation completed offline in `artifacts/calamares-secure-preview11b/` (screen 0021, guest-exited). The installed child in `artifacts/installed-secure-2g-preview11b/` reached Plasma Wayland without the ISO. Serial output confirms Secure Boot, root on /dev/vda2 and both Plasma heap settings. Kernel plus userspace was 7.749 s. The 2 GiB test used automatic login and a disposable test account with no network. Do not distribute the test disk. Preserve the tested ISO separately from Git.
+
 ## Preview11b correction — 2026-12-11
 
 The first Preview11 live ISO booted in an offline Secure Boot guest but failed Calamares at the GRUB step. The new ISO audit rejected the missing offline package pool. Its stopped test disk and ISO were removed. Preserve the serial helper trace and installation captures in `artifacts/calamares-secure-preview11/`.

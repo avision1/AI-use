@@ -2,6 +2,8 @@
 
 An independent installable Linux distribution project for everyday Windows-style workflows. The first implementation targets Debian 13 amd64 and KDE Plasma, with a familiar taskbar, file manager, settings, Office web launchers and an offline office alternative. It is not a Microsoft product.
 
+Preview11b is a 2.696 GB hybrid image. It installed offline through Calamares in a UEFI Secure Boot VM and started the installed Plasma Wayland desktop with 2 GiB of RAM. The local build is `artifacts/vm-build-preview11b/windows12-amd64-preview.iso`. Git contains the source and [verification instructions](docs/VM_QUICKSTART.md). This image has no physical hardware certification.
+
 The 2.978 GB Preview10 ISO is in the [GitHub draft archive](docs/LOCAL_REMOVAL.md#restore-preview10-from-another-computer). It completed Calamares under KVM Secure Boot and booted the installed Plasma Wayland desktop on 2 GiB of RAM with compressed swap. The live desktop verified Ctrl+Shift+Esc for System Monitor, Win+Tab for Overview, and the new History disk chart during installation. Preview9 verified regional capture into Writer and RAR, ZIP, and 7z extraction. The earlier `clockfix-003` image passed BIOS and plain UEFI installation, with software updates, file recovery, documents and reboot persistence exercised on BIOS. [Current preview evidence](HANDOFF.md#preview9-optimization-restart--2026-11-30) · [Previous daily-drive checks](HANDOFF.md#daily-drive-validation--2026-11-20)
 
 To use the preview in a VM, follow the [installation and first-login guide](docs/VM_QUICKSTART.md).

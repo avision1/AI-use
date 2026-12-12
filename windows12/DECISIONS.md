@@ -1,5 +1,9 @@
 # Decisions
 
+## Keep the installer package pool — 2026-12-11
+
+Calamares consumes GRUB packages from the Debian Installer pool. Keep both installation paths. Compact media drops the extra firmware bundle from the separate installer only. The live system retains its firmware. Check for the offline BIOS and UEFI packages in every ISO audit and require an offline install before recommending an image. The failed first Preview11 image is excluded from user instructions.
+
 ## Build storage and memory — 2026-12-11
 
 Use decimal GB and allocated blocks for the 30 GB project budget. Reserve 2 GB for growth between samples and small outputs. The monitor can pause a running builder but cannot impose a filesystem quota. Keep desktop packages and defaults unchanged while reducing build overhead. Enable discard on the builder overlay and trim its guest filesystem once after live-build, before ISO transfer. Measure actual savings during the next full build.

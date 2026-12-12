@@ -14,12 +14,19 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 
 | Build | ISO SHA-256 |
 | --- | --- |
+| Preview11b compact | `95f3ad02752b6913dc2a5477d9754f787d573e69ed9b299353231e263047907d` |
 | Preview10 | `ac49f178d6218665245c25af78ddff840bb2da5658b487b33aa770852aa0aa55` |
 | Preview9 | `ed5374dbbb47fc3d0acd23e0064608301ab83e6c46f5d9b8f6433f8424806385` |
 | Preview7 | `831e216dc4cc5bd394c6038073d53bbab11e045bf88fc179077cbc5a92d0fa35` |
 | Preview6 | `0b38418dc9ac174970205fcbbd30e5d8fa57a243c1001d08e5e6ac3209aedb01` |
 | Preview5 | `300fcc36c853c108b6127a04925adb6e840590da862e18914ef244d51a4c1a84` |
 | `clockfix-003` | `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54` |
+
+## Preview11b live media
+
+The local build is `artifacts/vm-build-preview11b/windows12-amd64-preview.iso` (2,695,856,128 bytes). Choose **Live system (amd64)** at the Debian boot menu for the desktop with firmware. Open **Install Debian** there for the graphical Calamares installer. The separate **Start installer** option has a smaller firmware collection and may lack drivers for a particular adapter.
+
+For USB use, choose a spare 4 GB or larger flash drive. Back up the drive and confirm its model and capacity. Writing an image erases that drive. Use a disk-image writer in raw image mode and select the verified ISO. Use the writer's verification option, then select the USB drive in the computer's one-time boot menu. Start in live mode and check graphics, keyboard, storage, Wi-Fi, sound, suspend and resume before considering installation. Keep a separate backup and recovery media for the existing system. Physical hardware compatibility varies.
 
 ## Create the VM
 

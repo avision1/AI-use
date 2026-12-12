@@ -1,5 +1,9 @@
 # Resource efficiency
 
+## Preview11b compact media
+
+The corrected ISO is 2,695,856,128 bytes, down 281,739,264 bytes (9.46%) from Preview10. The compressed live filesystem is 2,165,092,352 bytes. Keeping both installers restored the boot packages. The extra Debian Installer firmware bundle is omitted while live firmware is retained. The verified builder disk occupied 12,824,272,896 bytes at retirement compared with 17,742,565,376 for Preview10. That comparison includes package and media differences as well as discard support. The guest trim report measures ranges issued, not reclaimed physical blocks.
+
 ## Rejected Preview11 compact media
 
 The first image failed offline Calamares installation at the UEFI bootloader step. The live boot passed, but removing Debian Installer also removed the package pool required by the Calamares bootloader helper. The revised audit rejected this ISO for seven missing packages before cleanup. Preview11b keeps both installers and suppresses only the additional installer firmware collection.

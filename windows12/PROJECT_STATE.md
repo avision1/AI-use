@@ -1,5 +1,9 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Preview11b installed — 2026-12-11
+
+The corrected 2,695,856,128-byte hybrid ISO passed the expanded content audit. Its SHA-256 is `95f3ad02752b6913dc2a5477d9754f787d573e69ed9b299353231e263047907d`. In an offline two-vCPU KVM guest with Secure Boot, 3 GiB RAM and VirtIO graphics, Calamares reached All done. A new 2 GiB ISO-free child booted from the 20 GiB installed disk into Plasma Wayland. The guest reported SecureBoot enabled and root usage 6,231,359,488 bytes. [VM guide](docs/VM_QUICKSTART.md)
+
 ## Builder efficiency checkpoint — 2026-12-11
 
 The project resumed with a 30 GB total limit. Tool index parsing used 63.2% less peak RSS on the measured inputs. The offline guest passed 136 checks and reproduced the Preview10 package. No VM is running. Full image storage and installed performance remain unmeasured for this change. [Current handoff](HANDOFF.md#restart-under-30-gb--2026-12-11)
