@@ -79,8 +79,7 @@ def rollout(name, region):
         raise ValueError("Unexpected production image or container layout")
     stamp = "ni" + str(int(time.time()))
     updated = repo + ":" + stamp
-    run("gcloud", "auth", "configure-docker", host, "--quiet")
-    run("docker", "pull", image)
+    subprocess.run(["docker", "pull", image], check=True)
     with tempfile.TemporaryDirectory() as tmp:
         path = "/workspace/main.py"
         container = run("docker", "create", image)
@@ -92,8 +91,7 @@ def rollout(name, region):
         source.write_text(patch(source.read_text()))
         source.chmod(0o644)
         (Path(tmp) / "Dockerfile").write_text(f"FROM {image}\nCOPY patched.py {path}\n")
-        run("docker", "build", "-t", updated, tmp)
-        run("docker", "push", updated)
+        subprocess.run(["gcloud", "builds", "submit", tmp, *flags, "--tag", updated], check=True)
     if serving(describe()) != old:
         raise ValueError("Production changed during build")
     traffic = ["gcloud", "run", "services", "update-traffic", name, *flags]

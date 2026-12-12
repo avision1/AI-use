@@ -4,6 +4,8 @@ This is the continuation point for the context-aware web novel narrator. Read th
 
 ## Current state
 
+December 11 · Live audio library returned HTTP 200 with noindex. All three reader/API Docker pushes refused connections before rollout. [Rollout script](../scripts/novel_noindex.py) now submits the patched image build to regional Cloud Build. Three focused tests passed. Live rollout pending.
+
 December 11 · Cloud Build 77981251 failed before creating the public audio revision. Corrected [Dockerfile](../audio-site/Dockerfile) multi-file COPY destination. No authenticated build logs available locally. Retry and verify production headers in Cloud Shell. Reader updates started, completion unknown.
 
 December 11 · [Public link playback and search exclusion](../audio-site/README.md). Original OAuth build deployed by user at https://novel-audio-360510187983.us-central1.run.app. New no-login build and [three-service rollout](../scripts/novel_noindex.py) packaged as novel-links.zip, pending Cloud Shell deployment. Three focused tests passed. Chrome verified seek and noindex locally with simulated Drive. Flask patch compiled on all four supplied source versions. Production headers, Docker rollout and live Drive playback unverified. Audio now traverses Cloud Run, with potential transfer charges.
