@@ -1,5 +1,9 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Preview13 graphical edition — 2026-12-12 UTC
+
+Source checkpoint fdb4c64 on GitHub main. The 2.352 GB ISO passed 144 guest tests, content audit and offline Calamares installation with Secure Boot. Check the latest handoff for disk startup and USB results.
+
 ## Preview12b verified — 2026-12-11
 
 The 2,659,762,176-byte dual-installer ISO retains both initrds and uses XZ with x86 filtering. Both Plasma and the optional IceWM desktop worked in a 2 GiB VM. IceWM met the half-RAM target for the idle pilot. See [measurements](docs/RESOURCE_EFFICIENCY.md#preview12b-installed-desktop-comparison--2026-12-11). The half-ISO and general speed targets remain open.

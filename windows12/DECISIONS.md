@@ -1,5 +1,9 @@
 # Decisions
 
+## Preview13 graphical edition — 2026-12-12 UTC
+
+Keep the dual installer as the default build option. For the smaller graphical edition use --graphical-only and keep the full live firmware, both boot images and a locally indexed Calamares package pool. Removing Debian Installer alone left Preview11 unable to install GRUB offline. Test this pool with networking disconnected through first boot. The graphical edition trades the separate text installer for 308,035,584 bytes of savings over Preview12b.
+
 ## Preview12b boot correction — 2026-12-11
 
 Both live and installed initramfs files are required. The installer did not regenerate the omitted boot file even after reporting completion. The content audit must resolve /vmlinuz and /initrd.img to matching nonempty versioned regular files, and a real ISO-free boot remains necessary. Keep the stock live and installed boot layout while testing other compression options.

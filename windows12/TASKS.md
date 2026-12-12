@@ -1,5 +1,9 @@
 # Stable tasks
 
+## Preview13 validation — 2026-12-12 UTC
+
+The audit and offline UEFI Secure Boot installation passed. Confirm disk startup with no ISO, idle RAM and PDF export in both sessions, then test BIOS and Secure Boot virtual USB. Retire stopped test disks after preserving evidence.
+
 ## Preview12 validation — 2026-12-11
 
 1. Verify both desktop choices and offline installer packages in the ISO. Check that the live boot files remain outside SquashFS and that installation generates a working initramfs.

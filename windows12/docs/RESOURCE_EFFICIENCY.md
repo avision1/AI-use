@@ -1,5 +1,11 @@
 # Resource efficiency
 
+## Preview13 graphical edition — 2026-12-12 UTC
+
+The 2,351,726,592-byte ISO is 21.0% smaller than Preview10 (2,977,595,392 bytes). Reaching 50% requires another 862,928,896 bytes. SquashFS occupies 2,131,087,360 bytes, so even removing every byte outside the compressed filesystem would miss that target. Track project storage, ISO size and installed disk space separately.
+
+The build passed 144 guest tests and the expanded content audit. Frozen source SHA-256 `c2babeb31da1959144addd131109d41e6e1bcd887709027634d9b98aa4b09d95`, desktop package `7d0654b88aed12a494759fc77fc495f362a372912d723de451b1052a02c7d9ba`, ISO `ea75915474b13f82a86dc8c17c1407225cffbc04e5578505ac8767a2fbb5d319`. The stopped builder disk was retired after verification.
+
 ## Preview12b installed desktop comparison — 2026-12-11
 
 Two disposable children of the same offline installation ran with Secure Boot, two host-model KVM CPUs, 2 GiB RAM and 2D VirtIO graphics. Both booted from disk, reported a 135 MiB initrd and used manual login. Each sample used twelve five-second intervals with a terminal open. Used RAM is MemTotal minus median MemAvailable.

@@ -1,5 +1,9 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview13 offline install — 2026-12-12 UTC
+
+Preview13 passed the expanded audit. Calamares completed offline and rebooted in a 3 GiB Secure Boot guest using the independent package pool. See artifacts/calamares-secure-preview13 and docs/RESOURCE_EFFICIENCY.md. The builder disk was retired. Check the installed-light-preview13 controller and lock before starting any other VM. Keep Preview12b until installed login and media checks pass.
+
 ## Preview12b verified and Preview13 build — 2026-12-11
 
 Preview12b is the retained local ISO. `(cd artifacts/vm-build-preview12b && sha256sum -c SHA256SUMS)` passed. The verified SHA-256 is `ce268074baf56d1bc05bf7dbf87151b74774b4e23dd110d556928b53c7f9a421`. Offline Calamares completed under Secure Boot. Both installed desktop choices booted from disk, and emulated Secure Boot USB reached live Plasma. The old 11b ISO and stopped 12b disposable disks were retired. Keep the measurements and last working ISO. [Results](docs/RESOURCE_EFFICIENCY.md#preview12b-installed-desktop-comparison--2026-12-11)

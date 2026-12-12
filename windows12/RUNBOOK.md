@@ -1,5 +1,9 @@
 # Runbook
 
+## Preview13 graphical edition — 2026-12-12 UTC
+
+Use `--fresh-run NEW_LABEL --graphical-only --accelerator kvm --cpu-profile host --vcpus 4` with build-vm.py. The media profiles are mutually exclusive. Preserve the corresponding checks.tar. For an independent repeat of the audit run `python3 -B scripts/audit-iso.py artifacts/vm-build-preview13/windows12-amd64-preview.iso --source-archive .work/builder/runs/preview13/checks.tar --output artifacts/audit-preview13-repeat01 --in-place` in the contained environment with a fresh output directory. Verify offline Calamares, ISO-free boot and user login separately. The lighter session is available from the SDDM session selector. Use a new child for each desktop measurement.
+
 ## Preview11b comparison — 2026-12-11
 
 After checking the project allocation, RAM and runner lock, use the contained environment and a new output directory in a TTY. Run `nice -n 19 ionice -c 3 taskset -c 10-11 python3 -Bu scripts/manual-disk-review.py --live-result artifacts/calamares-secure-preview11b/result.json --memory 2048 --firmware-profile uefi-secure --measurement-script --output artifacts/installed-secure-2g-preview11b-repeat01 --timeout 3600 --accelerator kvm --cpu-profile host --video virtio`. Never reuse the output path. The retained offline test account uses automatic login. Measure before opening the launcher, repeat near six minutes and keep the session unlocked. Preserve reports and confirm baseline_unchanged before removing the child.
