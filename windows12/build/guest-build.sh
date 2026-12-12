@@ -109,10 +109,10 @@ cat > config/rootfs/excludes <<'ROOTFS_EXCLUDES'
 var/lib/apt/lists/*_source_Sources
 var/lib/apt/lists/*_source_Sources.*
 ROOTFS_EXCLUDES
+# Calamares needs the versioned initrd inside the installed filesystem.
+# Keep the stock block size for random reads and try x86 filtering on XZ.
 if [[ "$binary_firmware" = false ]]; then
- # The live kernel loads /live/initrd.img from the medium. The installed
- # system generates its own initramfs against the final root filesystem.
- echo 'boot/initrd.img-*' >> config/rootfs/excludes
+ export MKSQUASHFS_OPTIONS="-Xbcj x86"
 fi
 # Debian 13 supplies Calamares' hwclock (RTC write during installation) in util-linux-extra.
 cat > config/package-lists/windows12.list.chroot <<'PKGS'

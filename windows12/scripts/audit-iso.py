@@ -323,6 +323,18 @@ def resolve_image(path, entries):
     raise ValueError('Excessive/cyclic image symlinks')
 
 
+def installed_boot_pair(entries):
+    """The live ISO can boot even when the installed initrd link is broken."""
+    kernel = resolve_image('/vmlinuz', entries)
+    initrd = resolve_image('/initrd.img', entries)
+    version = kernel.removeprefix('/boot/vmlinuz-')
+    if (not version or version == kernel or initrd != '/boot/initrd.img-' + version
+            or any(entries[name]['mode'][0] != '-' or entries[name]['size'] <= 0
+                   for name in (kernel, initrd))):
+        raise ValueError('Missing or mismatched installed kernel and initramfs')
+    return {'kernel': kernel, 'initrd': initrd, 'initrd_bytes': entries[initrd]['size']}
+
+
 def offline_boot_packages(files):
     # Calamares installs GRUB from the medium, even on a network-free install.
     required = {'grub-pc', 'grub-efi', 'grub-efi-amd64', 'grub-efi-amd64-signed',
@@ -402,6 +414,7 @@ def audit(args, iso, output, result):
     (output / 'squashfs-listing.txt').write_bytes(listing)
     entries = squash_listing(listing)
     result['squashfs_entries'] = len(entries)
+    result['installed_boot_pair'] = installed_boot_pair(entries)
     cache = {}
 
     def read(path, limit=16 * 2 ** 20):

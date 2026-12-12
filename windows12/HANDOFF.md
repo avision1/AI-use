@@ -1,5 +1,11 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview12b boot correction — 2026-12-11
+
+Preview12 booted live and Calamares completed, but the installed disk failed to mount root. The installed initrd link pointed to a missing file. The expanded audit reproduced this failure in `artifacts/audit-preview12-negative/result.json` and passed Preview11b in `artifacts/audit-preview11b-bootpair/`. The stopped Preview12 virtual disks and rejected ISO were retired. Keep Preview11b.
+
+Preview12b restores the installed initrd and tries XZ x86 BCJ with the stock block size. The four-vCPU KVM builder passed 141 tests on frozen source `18a47abd13b36dc2cf8b3b8f798bcd692e8ed40136b537de5d125c73c9e398d6`. Reconcile `.work/preview12b.log`, `artifacts/vm-build-preview12b/build.exit`, active descriptor, lock and QMP. If export succeeds use `python3 -B scripts/audit-iso.py artifacts/vm-build-preview12b/windows12-amd64-preview.iso --source-archive .work/builder/runs/preview12b/checks.tar --output artifacts/audit-preview12b --in-place` once.
+
 ## Preview12 candidate — 2026-12-11
 
 Cleanup supersedes earlier disk retention notes. The Preview11b installation disk and superseded Preview11 frames were retired after verification. Preview11b remains the last usable local ISO. No Preview11b installed child can be launched until a fresh installation is made. The 30 GB cap still applies.

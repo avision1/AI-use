@@ -1,5 +1,9 @@
 # Decisions
 
+## Preview12b boot correction — 2026-12-11
+
+Both live and installed initramfs files are required. The installer did not regenerate the omitted boot file even after reporting completion. The content audit must resolve /vmlinuz and /initrd.img to matching nonempty versioned regular files, and a real ISO-free boot remains necessary. Keep the stock live and installed boot layout while testing other compression options.
+
 ## Keep the installer package pool — 2026-12-11
 
 Calamares consumes GRUB packages from the Debian Installer pool. Keep both installation paths. Compact media drops the extra firmware bundle from the separate installer only. The live system retains its firmware. Check for the offline BIOS and UEFI packages in every ISO audit and require an offline install before recommending an image. The failed first Preview11 image is excluded from user instructions.
