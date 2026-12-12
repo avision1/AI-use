@@ -33,7 +33,7 @@ For USB use, choose a spare 4 GB or larger flash drive. Back up the drive and co
 | Setting | Value |
 | --- | --- |
 | Guest type | Debian 13, x86-64 |
-| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview10 also completed installation at 3 GiB and reached its installed Plasma desktop at 2 GiB, under KVM. |
+| CPU and memory | 2 virtual CPUs and 4 GiB RAM for everyday app use. Preview11b also completed installation at 3 GiB and reached its installed Plasma desktop at 2 GiB, under KVM. |
 | Storage | One new 20 GiB or larger virtual disk. Use 32 GiB if you plan to keep local documents or add applications. The tests used a qcow2 image attached as a VirtIO block disk. |
 | Display and pointer | 2D VirtIO VGA and a virtual USB tablet |
 | Network | One VirtIO Ethernet adapter in NAT mode for browsing and updates. You can leave it disconnected during installation. |
@@ -43,9 +43,9 @@ Choose the profile verified for your image and keep it for subsequent boots.
 
 | Firmware | QEMU configuration | Verified evidence |
 | --- | --- | --- |
-| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview7 reached the BIOS boot menu under TCG. |
+| Legacy BIOS | SeaBIOS, `pc` (i440FX), KVM with host CPU, SMM off | `clockfix-003` install, disk boot and daily workflows. Preview11b booted the live desktop as a read-only virtual USB disk under KVM. |
 | UEFI | Plain OVMF, `q35`, KVM with host CPU, SMM off, persistent VM-specific NVRAM | `clockfix-003` install, disk boot, Plasma login and Calc. |
-| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview10 install and ISO-free Plasma login with Secure Boot and kernel integrity lockdown. |
+| UEFI Secure Boot | Microsoft-enrolled OVMF, `q35`, KVM with host CPU, SMM and secure pflash enabled, persistent VM-specific NVRAM | Preview11b booted a virtual USB disk, installed from virtual DVD and signed into an ISO-free Plasma desktop. |
 
 Keep the VM limited to its own disk and optical drive. For a lab run that needs recorded screenshots and logs, use the project's contained test tools. [Desktop harness](DESKTOP_TEST.md)
 

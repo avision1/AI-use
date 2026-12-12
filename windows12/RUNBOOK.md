@@ -1,5 +1,9 @@
 # Runbook
 
+## Preview11b comparison — 2026-12-11
+
+After checking the project allocation, RAM and runner lock, use the contained environment and a new output directory in a TTY. Run `nice -n 19 ionice -c 3 taskset -c 10-11 python3 -Bu scripts/manual-disk-review.py --live-result artifacts/calamares-secure-preview11b/result.json --memory 2048 --firmware-profile uefi-secure --measurement-script --output artifacts/installed-secure-2g-preview11b-repeat01 --timeout 3600 --accelerator kvm --cpu-profile host --video virtio`. Never reuse the output path. The retained offline test account uses automatic login. Measure before opening the launcher, repeat near six minutes and keep the session unlocked. Preserve reports and confirm baseline_unchanged before removing the child.
+
 ## Preview11 compact build
 
 From the contained environment after the storage checks, use a new run name for each build. The corrected run uses `nice -n 19 ionice -c 3 taskset -c 8-11 python3 -B scripts/build-vm.py --fresh-run preview11b --compact --accelerator kvm --cpu-profile host --vcpus 4`. Confirm the new descriptor and start the storage monitor in its own TTY. Both profiles retain Debian Installer and the Calamares boot packages. Omit `--compact` to include an extra firmware collection for Debian Installer. The compact live system still has firmware. Prefer Calamares from the live desktop.

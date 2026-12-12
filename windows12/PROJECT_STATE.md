@@ -1,5 +1,9 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Preview11b review closed — 2026-12-11
+
+The local hybrid image reached Plasma on BIOS and UEFI Secure Boot virtual USB devices and completed the separate offline DVD installation and installed review. All guests stopped. See the [current handoff](HANDOFF.md#preview11b-delivery--2026-12-11). The ISO is 9.46% smaller than Preview10. The pilot does not show half RAM or double performance. No physical hardware certification.
+
 ## Preview11b installed — 2026-12-11
 
 The corrected 2,695,856,128-byte hybrid ISO passed the expanded content audit. Its SHA-256 is `95f3ad02752b6913dc2a5477d9754f787d573e69ed9b299353231e263047907d`. In an offline two-vCPU KVM guest with Secure Boot, 3 GiB RAM and VirtIO graphics, Calamares reached All done. A new 2 GiB ISO-free child booted from the 20 GiB installed disk into Plasma Wayland. The guest reported SecureBoot enabled and root usage 6,231,359,488 bytes. [VM guide](docs/VM_QUICKSTART.md)

@@ -3,8 +3,8 @@
 ## Current priorities — 2026-12-11
 
 1. B30-1 complete. Streaming parser and storage checks passed offline validation. See [measurements](docs/RESOURCE_EFFICIENCY.md#tool-bootstrap-memory--2026-12-11).
-2. B30-2 pending. Measure guest trim and total peak allocation during a fresh image build with the 28 GB monitor threshold. Audit in place, then retire the stopped builder before installation.
-3. B30-3 pending. Compare installed 2 GiB guests on matched hardware, recording startup, settled CPU, RAM and a file restore. Keep KDE Connect enabled given the previous negative trial.
+2. B30-2 complete. Preview11b passed the expanded audit, offline Calamares, ISO-free installed review and both USB boot tests. Observed 16.24 GB near build completion. This was sampled, not a continuous peak measurement.
+3. B30-3 partial. Preview11b idle pilot recorded. Half-size, half-RAM and 2× throughput goals remain unmet. Compare installed 2 GiB guests on matched hardware, recording startup, settled CPU, RAM and a file restore. Keep KDE Connect enabled given the previous negative trial.
 
 ## Restart priorities — 2026-11-30
 

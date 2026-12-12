@@ -4,7 +4,7 @@
 
 For a separate boot test, add `--usb-boot` to a live ISO run. Omit `--disk-size` and leave networking off. The harness presents the unchanged ISO through a read-only file and raw block graph as a removable USB mass-storage device. The VM has no other disk or optical drive. Verify both the boot menu and the live desktop. Record the firmware profile, ISO digest and screenshot numbers. A VM cannot validate every physical USB controller or firmware implementation.
 
-W12-020/W12-022 status: source implemented; live/installed GUI execution requires a real ISO and retained successful installation proof. No desktop success is claimed. Every writable directory stays beneath this `windows12/` project.
+Preview11b reached the live Plasma desktop from a read-only USB disk in the BIOS and Secure Boot profiles. See `artifacts/usb-bios-preview11b/screen-0004.ppm` for the live mount and `artifacts/usb-secure-preview11b/` for the EFI serial log and desktop capture 0002. The separate virtual DVD run completed installation. Every writable directory stays beneath this `windows12/` project.
 
 The harness reuses containment, the shared runner lock and single-client QMP helpers from `boot-test.py` via `runpy`. It accepts either a real project ISO or a sealed successful `install-test.py` result, plus a new output directory. Installed mode opens the proven baseline read-only and writes a new disposable child. No current builder, host device, host mount or shared host directory is attached.
 

@@ -4,6 +4,24 @@
 
 The corrected ISO is 2,695,856,128 bytes, down 281,739,264 bytes (9.46%) from Preview10. The compressed live filesystem is 2,165,092,352 bytes. Keeping both installers restored the boot packages. The extra Debian Installer firmware bundle is omitted while live firmware is retained. The verified builder disk occupied 12,824,272,896 bytes at retirement compared with 17,742,565,376 for Preview10. That comparison includes package and media differences as well as discard support. The guest trim report measures ranges issued, not reclaimed physical blocks.
 
+### Installed pilot
+
+On a two-vCPU, 2 GiB KVM guest with 2D VirtIO, Secure Boot and no NIC, a fresh ISO-free Plasma Wayland login reached graphical.target after 4.628 seconds of userspace. Including the kernel, systemd measured 7.749 seconds, compared with 5.926 seconds in the Preview10 pilot. Root ext4 used 6,231,359,488 bytes. The disposable account used automatic login. The Plasma service reported both heap settings.
+
+Each sample covered twelve five-second intervals with a Konsole window open. Both came from the same boot. The first started shortly after 104 seconds of guest uptime and the second about 277 seconds later. The first saw falling available memory, so use the second for the settled pilot.
+
+| Sample | Median available RAM | Median idle CPU | Median swap used |
+| --- | ---: | ---: | ---: |
+| Preview10 historical pilot | 609.4 MiB | 99.90% | 256 KiB |
+| Preview11b early | 832.9 MiB | 99.80% | 0 |
+| Preview11b settled | 757.5 MiB | 99.85% | 0 |
+
+Preview11b reported 1,936.0 MiB total. Total minus available was 1,178.5 MiB in the settled pilot. The shell's PSS rose from 308 MiB to 386 MiB between the two samples. Earlier launcher activity differed in Preview10. These observations cannot isolate the effect of the heap settings or establish a speedup. Raw reports are under `artifacts/installed-secure-2g-preview11b/idle-*.json`.
+
+### Rendering trial
+
+A second child applied `QT_QUICK_BACKEND=software` to the Plasma shell service only and restarted it. After a 110-second wait the 60-second sample recorded 815,814,656 bytes available and 99.59% CPU idle. Plasma shell PSS fell to 213 MiB, but available RAM improved by only 20.5 MiB relative to the settled sample. Service restart, other active processes and sampling times differ. Keep the shipped renderer unchanged. Evidence remains in `artifacts/installed-software-pilot-preview11b/`.
+
 ## Rejected Preview11 compact media
 
 The first image failed offline Calamares installation at the UEFI bootloader step. The live boot passed, but removing Debian Installer also removed the package pool required by the Calamares bootloader helper. The revised audit rejected this ISO for seven missing packages before cleanup. Preview11b keeps both installers and suppresses only the additional installer firmware collection.

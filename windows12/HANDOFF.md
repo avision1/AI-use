@@ -1,5 +1,13 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Preview11b delivery — 2026-12-11
+
+The last verified local ISO is `artifacts/vm-build-preview11b/windows12-amd64-preview.iso`. Run `(cd artifacts/vm-build-preview11b && sha256sum -c SHA256SUMS)`. It passed after all reviews. Both virtual USB tests reached Plasma (BIOS capture 0004, UEFI Secure Boot capture 0002). No physical USB drive or host disk was tested. Calamares completed offline from virtual DVD. The 2 GiB installed VM exported a readable PDF through Writer, opened the offline guide with Chromium after two wallet prompts, and launched Dolphin and System Monitor. History charts rendered. Overview warned about missing sensors in the offline VM.
+
+No VM, monitor or builder is active. Runner lock free. The desktop children were removed after verified shutdown of the harness and preservation of reports. Keep the original stopped Calamares baseline and NVRAM for comparisons, the ISO and checksum, frozen inputs and audit. Total allocation 11.40 GB after cleanup. No ISO upload. GitHub main carries source and evidence summaries. The shared local branch diverges from GitHub, so preserve unrelated history. [Resource measurements](docs/RESOURCE_EFFICIENCY.md#preview11b-compact-media)
+
+Next check `du -sx -B1 . && df -B1 . && free -h`. Use the [matched pilot procedure](RUNBOOK.md#preview11b-comparison) before accepting further desktop changes. A new full build needs the baseline retired or separately preserved to fit the fresh-build reservation.
+
 ## Preview11b installation verified — 2026-12-11
 
 [Source checkpoint](https://github.com/avision1/AI-use/commit/1a6741367dbc98394307308fb5af79d271956d12) on GitHub main. The corrected builder and monitor stopped. The in-place audit passed and the builder was retired after the dry run. Keep `artifacts/vm-build-preview11b/windows12-amd64-preview.iso`, SHA256SUMS, audit, frozen source and evidence. [Digest and usage](docs/VM_QUICKSTART.md).
