@@ -20,3 +20,4 @@ deploy/.terraform.lock.hcl
 preview-dist/
 /build/
 /dist/
+*.cast.lock

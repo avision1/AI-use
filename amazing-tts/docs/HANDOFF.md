@@ -4,6 +4,10 @@ This is the continuation point for the context-aware web novel narrator. Read th
 
 ## Current state
 
+December 11 · **Phase 4 local dashboard, corrections and playback verified. 270 offline tests passed.** See [launch and editing instructions](../README.md#local-review) and [dashboard tests](../tests/test_dashboard.py). Chrome at 375px played a real clip and corrected one dialogue beat on an ignored copy. 71/72 clips remained available. Cast render and edit share a lock. Re-render cast after edits. Keep edits off frozen checkpoints. The first dashboard checkpoint was amazingtts `79811be`, AI-use `dc601e6`. Keep publishing identical trees to both main branches.
+
+[Scene tag tests](../tests/test_scene_tag_variants.py) cover additional explicit speech cues. Fresh local databases under `work/drive-test/scene-audit/extra2-{1,2,3}.db` assigned 5/51, 5/70 and 11/65 dialogue beats. Coverage rose from 10 to 21 of 186. All 11 additions were checked against explicit source tags. No prior names changed. 165 remain unresolved. This is not a labeled accuracy test. No external model calls. Use fresh databases for new splits. Ask the user before further feature improvements.
+
 December 11 · Phase 4 approved. [Local review](../README.md#local-review) passed two focused tests. Playback, speaker correction and conservative offline attribution improvements approved and pending. Earlier Phase 4 holds are superseded.
 
 December 11 · **257 offline tests passed.** [NovelScraper import](../README.md#import-novelscraper-chapters) preserved all nine sampled chapters across three books. Verified 1,014 source spans and skipped 11 punctuation-only fragments. Local identification assigned 10 of 186 dialogue beats, an unscored coverage result. The [sample chapter](../work/drive-test/sample-2/chapter-1.m4b) rendered in 72 clips, decoded cleanly and ran 467.221 seconds with no quality warnings or API calls. Keep all real samples in ignored `work/drive-test/`.

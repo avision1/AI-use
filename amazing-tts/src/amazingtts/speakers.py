@@ -5,16 +5,25 @@ import re
 from .attribution import (
     CitedAttribution, ResolutionResult, _QUOTES, _SPEECH_VERBS,
     _available_aliases, _canonical, _casefold, _citation_text, _create_or_touch_character,
-    _local_gap, _valid_direct_name,
+    _local_gap, _valid_direct_name, _within_quote,
 )
 
 # A quote followed by an interrupted attribution must own its tag before
 # the following quote is split. Never absorb a second sentence or paragraph.
 NAME = r"(?:the[ \t]+)?(?:[^\W\d_][\w’'-]*)(?:[ \t]+(?:[A-ZÀ-Þ][\w’'-]*|de|von)){0,3}"
 GAP = r"[ \t]+|[ \t]*\r?\n[ \t]*"
-VERB = rf"(?:{_SPEECH_VERBS}|observed|remarked|declared|yelled|thought|repeated|responded)"
-TAG = rf"(?:(?P<before>{NAME})(?:{GAP}){VERB}|{VERB}(?:{GAP})(?P<after>{NAME}))"
-TAIL = re.compile(rf"^[ \t,]*(?P<tag>{TAG})(?:[ \t]+[a-z]+ly)?(?:[,.!?;:]|(?=[(—]|[ \t]*$))")
+VERB = rf"(?:{_SPEECH_VERBS}|observed|remarked|declared|yelled|thought|repeated|responded|reminded|addressed)"
+# Keep the action vocabulary narrow so a second person or object cannot
+# become the subject of the speech verb.
+ACTION = r"(?:raised (?:his|her|their) hand|nodded|smiled|sighed|paused) and "
+APPOSITION = r"(?i:the (?:old |young |elderly )?(?:man|woman|boy|girl|youth)),[ \t]+"
+TAG = (rf"(?:(?:{APPOSITION})?(?P<before>{NAME}),?(?:{GAP})(?:{ACTION})?{VERB}"
+       rf"|{VERB}(?:{GAP})(?P<after>{NAME}))")
+# Leave modifiers in narration. The literal subject and verb alone must
+# support attribution, e.g. “Go!” said Mira with a grin.
+MODIFIER = (r"[ \t]+(?:with|through|while|as|to|at|in|him|her|them|the|[a-z]+ing"
+            r"|and (?:walked|turned|nodded|smiled|sighed|paused))\b")
+TAIL = re.compile(rf"^[ \t,]*(?P<tag>{TAG})(?:[ \t]+[a-z]+ly)?(?:[,.!?;:]|(?=[(—]|[ \t]*$|{MODIFIER}))")
 FULL = re.compile(rf"(?P<tag>{TAG})(?:[ \t]+[a-z]+ly)?")
 PRONOUN = {"he", "she", "they"}
 ANONYMOUS = {"one", "another", "someone", "somebody", "nobody", "we", "you", "it", "a", "an"}
@@ -49,6 +58,32 @@ def _owners(db, chapter, beat, subject):
     }
 
 
+def _known_surname_form(subject, chapter, beat):
+    # A two-token personal name can begin with the surname He. Require
+    # independent prior prose evidence to distinguish it from the pronoun.
+    if not re.fullmatch(r"He [A-Z][a-z]+", subject):
+        return False
+    prefix = chapter["raw_text"][:beat["source_start"]]
+    return any(not _within_quote(prefix, match.start(), match.end())
+               for match in re.finditer(rf"(?<!\w){re.escape(subject)}(?![\w'-])", prefix))
+
+
+def _leading_cue(chapter, previous, beat):
+    """A standalone narrative tag ending in a comma or colon can introduce this quote."""
+    if (previous is None or previous["beat_kind"] != "narration"
+            or previous["seq_order"] + 1 != beat["seq_order"]):
+        return None
+    raw = chapter["raw_text"]
+    gap = raw[previous["source_end"]:beat["source_start"]]
+    if gap.strip() or not _local_gap(gap) or not _QUOTES.fullmatch(raw[beat["source_start"]:beat["source_end"]]):
+        return None
+    start = previous["source_start"]
+    text = raw[start:previous["source_end"]]
+    if not text.endswith((",", ":")) or not (match := FULL.fullmatch(text[:-1])):
+        return None
+    return match["before"] or match["after"], start, start + match.end("tag"), False
+
+
 def _preceding_actor(db, chapter, beat, previous):
     if previous is None or previous["beat_kind"] != "narration" or previous["seq_order"] + 1 != beat["seq_order"]:
         return None
@@ -77,6 +112,8 @@ def resolve_scene(db, chapter, beat, previous, prior_result, pov, reviewer):
     unresolved = ResolutionResult(None, escalation_flag="missing_evidence")
     raw = chapter["raw_text"]
     tag = _tag(chapter, beat)
+    leading = None if tag else _leading_cue(chapter, previous, beat)
+    tag = tag or leading
     if not tag:
         if prior_result and previous and previous["seq_order"] + 1 == beat["seq_order"]:
             gap = raw[previous["source_end"]:beat["source_start"]]
@@ -87,7 +124,7 @@ def resolve_scene(db, chapter, beat, previous, prior_result, pov, reviewer):
                                         accepted_citation=prior_result.accepted_citation), False
         return unresolved, False
     subject, lo, hi, trailing = tag
-    ch, seq = chapter["chapter_num"], beat["seq_order"]
+    ch, seq = chapter["chapter_num"], previous["seq_order"] if leading else beat["seq_order"]
     linked = False
     if subject == "I":
         if not pov:
@@ -96,6 +133,8 @@ def resolve_scene(db, chapter, beat, previous, prior_result, pov, reviewer):
         actor = _canonical(db, name)
         char_id = actor["char_id"] if actor else None
     elif subject.lower() in PRONOUN:
+        if leading:
+            return unresolved, False
         candidate = _preceding_actor(db, chapter, beat, previous)
         if not candidate or not reviewer:
             return unresolved, False
@@ -126,15 +165,17 @@ def resolve_scene(db, chapter, beat, previous, prior_result, pov, reviewer):
             char_id = owners.pop()
             name = db.execute("SELECT canonical_name FROM characters WHERE char_id=?", (char_id,)).fetchone()[0]
         else:
-            if not _valid_direct_name(db, subject, None) or subject.startswith(("The ", "A ", "An ")):
+            if subject.startswith(("The ", "A ", "An ")) or not (
+                _valid_direct_name(db, subject, None) or _known_surname_form(subject, chapter, beat)
+            ):
                 return unresolved, False
             name, char_id = subject, None
     citation = CitedAttribution(cue_ch=ch, cue_beat_seq=seq, claimed_name=name, char_id=char_id,
                                 source_start=lo, source_end=hi)
-    if not _citation_text(citation, chapter, beat, db, require_same_beat=True):
+    if not _citation_text(citation, chapter, beat, db, require_same_beat=not leading):
         return unresolved, False
     speaker = _create_or_touch_character(db, name, ch)
-    return ResolutionResult(speaker, (speaker,), accepted_path="independent" if linked else "explicit",
+    return ResolutionResult(speaker, (speaker,), accepted_path="independent" if linked or leading else "explicit",
                             accepted_citation=cue if linked else citation), trailing and not linked
 
 

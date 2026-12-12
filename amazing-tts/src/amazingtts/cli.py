@@ -506,6 +506,8 @@ def main(argv: list[str] | None = None) -> int:
     dashboard = commands.add_parser("dashboard", help="Review chapters, speakers and recorded clips locally")
     dashboard.add_argument("db", type=Path)
     dashboard.add_argument("--port", type=int, default=8765)
+    dashboard.add_argument("--edit", action="store_true", help="Allow speaker corrections on annotated chapters")
+    dashboard.add_argument("--cache", type=Path, help="Trusted WAV folder for clip playback")
     dashboard.set_defaults(handler=serve)
     pronounce = commands.add_parser("pronounce", help="Review or edit a book's pronunciation dictionary")
     pronounce.add_argument("manifest", type=Path)

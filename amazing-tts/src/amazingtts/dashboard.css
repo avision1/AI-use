@@ -27,3 +27,10 @@ article b { font-size:14px; color:#50646b; padding-top:4px }
   section { padding:10px 14px }
   section strong { display:inline; float:right; font-size:16px }
 }
+article details, article audio, article label { grid-column:1/-1 }
+summary { cursor:pointer; color:#11655d; font-weight:600 }
+details form { margin-top:10px }
+audio { width:100%; max-width:420px; height:36px }
+:target { background:#fff6d9 }
+aside { margin-top:1em; padding:12px; background:#e0eee8 }
+article aside { grid-column:1/-1 }

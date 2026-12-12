@@ -1,12 +1,14 @@
 """Local chapter and cast review for one narration database."""
 
+import secrets
 import sqlite3
+from urllib.parse import parse_qs
 from contextlib import closing
 from html import escape
 from importlib.resources import files
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, PlainTextResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 
@@ -33,16 +35,19 @@ def snapshot(path, chapter=None, unresolved=False):
         if current is None:
             raise HTTPException(404, "Chapter not found")
         beats = db.execute("""
-            SELECT b.seq_order, b.clean_text, b.beat_kind, p.canonical_name
+            SELECT b.beat_id, b.speaker_id,
+                   EXISTS(SELECT 1 FROM audio_renders WHERE beat_id=b.beat_id AND mode='cast' AND status='ok') AS cast_ok,
+                   EXISTS(SELECT 1 FROM audio_renders WHERE beat_id=b.beat_id AND mode='narrator' AND status='ok') AS narrator_ok, b.clean_text, b.beat_kind, p.canonical_name
             FROM beats b JOIN chapters c USING(chapter_id)
             LEFT JOIN characters p ON p.char_id=b.speaker_id
             WHERE c.chapter_num=? AND (?=0 OR (b.beat_kind='dialogue' AND b.speaker_id IS NULL))
             ORDER BY b.seq_order
         """, (chapter, unresolved)).fetchall()
-        return chapters, current, beats
+        names = [r[0] for r in db.execute("SELECT canonical_name FROM characters ORDER BY canonical_name")]
+        return chapters, current, beats, names
 
 
-def page(chapters, current, beats, unresolved):
+def page(chapters, current, beats, names, unresolved, token, cache, saved):
     number = current["chapter_num"]
     options = "".join(
         f'<option value="{c["chapter_num"]}" {"selected" if c == current else ""}>'
@@ -52,8 +57,25 @@ def page(chapters, current, beats, unresolved):
         dialogue = beat["beat_kind"] == "dialogue"
         speaker = (beat["canonical_name"] or "Unassigned") if dialogue else "Narrator"
         tone = "unknown" if dialogue and not beat["canonical_name"] else "cast" if dialogue else ""
-        rows.append(f'<article><b class="{tone}">{escape(speaker)}</b>'
-                    f'<span>{escape(beat["clean_text"])}</span></article>')
+        key = beat["beat_id"]
+        controls = ""
+        if token and dialogue and current["status"] == "ok":
+            controls = f"""<details><summary>Change speaker</summary>
+            <form method="post" action="/correct/{key}">
+            <input type="hidden" name="token" value="{token}">
+            <input type="hidden" name="previous" value="{beat['speaker_id'] or 0}">
+            <input list="cast" aria-label="Speaker name" maxlength="100" name="name"
+                   placeholder="Blank to unassign" value="{escape(beat['canonical_name'] or '')}">
+            <button>Save speaker</button></form></details>"""
+        if saved == key:
+            controls = '<aside>Speaker saved. Render cast again to update the audio.</aside>' + controls
+        if cache:
+            for mode in ("cast", "narrator"):
+                if beat[mode + "_ok"]:
+                    controls += f'<label>{mode.title()} clip</label><audio controls preload="none" aria-label="{mode} clip" src="/clip/{key}/{mode}"></audio>'
+        rows.append(f'<article id="beat-{key}"><b class="{tone}">{escape(speaker)}</b>'
+                    f'<span>{escape(beat["clean_text"])}</span>{controls}</article>')
+    suggestions = "".join(f'<option value="{escape(name)}"></option>' for name in names)
     cards = []
     for label, key, maximum in [("Speakers assigned", "assigned", "dialogue"),
                                  ("Cast clips", "cast_clips", "total"),
@@ -67,8 +89,9 @@ def page(chapters, current, beats, unresolved):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chapter {number} · AmazingTTS</title><style>{css}</style></head>
-    <body><header><strong>▥ &nbsp; AmazingTTS</strong><span>Local review</span></header>
-    <main><p>{done} of {len(chapters)} chapters annotated</p>
+    <body><header><strong>▥ &nbsp; AmazingTTS</strong><span>Local review · {'Editing enabled' if token else 'Read only'}</span></header>
+    <main><datalist id="cast">{suggestions}</datalist>
+    <p>{done} of {len(chapters)} chapters annotated</p>
     <h1>{escape(current['novel_title'])}</h1>
     <form><select name="chapter" aria-label="Chapter">{options}</select>
     <button>Open chapter</button></form>
@@ -80,20 +103,55 @@ def page(chapters, current, beats, unresolved):
     {''.join(rows) or '<p>No matching passages in this chapter.</p>'}</main></body></html>"""
 
 
-def create_app(path):
+def create_app(path, *, edit=False, cache=None):
+    if cache is not None:
+        cache = cache.resolve()
+        if not cache.is_dir():
+            raise ValueError("Choose an existing WAV cache directory")
+    token = secrets.token_hex(32) if edit else None
+    if edit:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            if "voice_id" not in {r[1] for r in db.execute("PRAGMA table_info(characters)")}:
+                raise ValueError("Open this migrated book without --edit. Corrections require a standard cast database.")
     snapshot(path)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
+    if cache:
+        @app.get("/clip/{beat_id}/{mode}")
+        def clip(beat_id: int, mode: str):
+            return playback(path, cache, beat_id, mode)
+
+    if token:
+        @app.post("/correct/{beat_id}")
+        async def update(beat_id: int, request: Request):
+            from starlette.concurrency import run_in_threadpool
+
+            form = parse_qs((await request.body()).decode("utf8", "replace"), keep_blank_values=True)
+            if form.get("token") != [token]:
+                raise HTTPException(403, "Reload this page before editing.")
+            try:
+                previous = int(form["previous"][0])
+                name = form["name"][0]
+            except (KeyError, ValueError):
+                raise HTTPException(400, "Missing speaker information") from None
+            try:
+                chapter = await run_in_threadpool(correct, path, beat_id, previous, name)
+            except ValueError as exc:
+                return PlainTextResponse(str(exc), status_code=409)
+            except (sqlite3.Error, OSError, OverflowError):
+                return PlainTextResponse("Could not save. Check database access and refresh.", status_code=409)
+            return RedirectResponse(f"/?chapter={chapter}&saved={beat_id}#beat-{beat_id}", status_code=303)
+
     @app.get("/", response_class=HTMLResponse)
-    def review(chapter: int | None = None, unresolved: bool = False):
+    def review(chapter: int | None = None, unresolved: bool = False, saved: int | None = None):
         try:
-            html = page(*snapshot(path, chapter, unresolved), unresolved)
+            html = page(*snapshot(path, chapter, unresolved), unresolved, token, cache, saved)
         except (sqlite3.Error, ValueError):
             raise HTTPException(503, "Book unavailable. Check the database and refresh.") from None
         return HTMLResponse(html, headers={
             "Cache-Control": "no-store",
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+            "Content-Security-Policy": "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
         })
 
     return app
@@ -104,5 +162,63 @@ def serve(args):
 
     if not 1 <= args.port <= 65535:
         raise ValueError("Choose a port between 1 and 65535")
-    uvicorn.run(create_app(args.db), host="127.0.0.1", port=args.port, access_log=False)
+    uvicorn.run(create_app(args.db, edit=args.edit, cache=args.cache), host="127.0.0.1", port=args.port, access_log=False)
     return {"status": "stopped"}
+
+
+def correct(path, beat_id, previous, name):
+    from .attribution import _create_or_touch_character
+    from .audio import cast_lock
+
+    name = " ".join(name.split())
+    if len(name) > 100:
+        raise ValueError("Speaker names must be at most 100 characters.")
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        with cast_lock(db), db:
+            db.execute("BEGIN IMMEDIATE")
+            beat = db.execute("""
+                SELECT speaker_id, chapter_num FROM beats JOIN chapters USING(chapter_id)
+                WHERE beat_id=? AND beat_kind='dialogue' AND status='ok'
+            """, (beat_id,)).fetchone()
+            if not beat or (beat["speaker_id"] or 0) != previous:
+                raise ValueError("Dialogue changed or unavailable. Refresh before editing.")
+            speaker = _create_or_touch_character(db, name, beat["chapter_num"]) if name else None
+            if speaker == beat["speaker_id"]:
+                raise ValueError("Choose a different speaker or clear the name to unassign.")
+            db.execute("UPDATE beats SET speaker_id=?, escalation_flag=NULL WHERE beat_id=?", (speaker, beat_id))
+            db.execute("DELETE FROM audio_renders WHERE beat_id=? AND mode='cast'", (beat_id,))
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='speaker_evidence'").fetchone():
+                db.execute("DELETE FROM speaker_evidence WHERE beat_id=?", (beat_id,))
+                if speaker:
+                    db.execute("INSERT INTO speaker_evidence VALUES (?, ?, 'manual', 'Dashboard correction')",
+                               (beat_id, speaker))
+            return beat["chapter_num"]
+
+
+def playback(path, cache, beat_id, mode):
+    import hashlib
+    import io
+    import wave
+    from pathlib import Path
+
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        row = db.execute("""SELECT wav_path,file_sha256 FROM audio_renders
+                            WHERE beat_id=? AND mode=? AND status='ok'""", (beat_id, mode)).fetchone()
+    if not row:
+        raise HTTPException(404, "Clip unavailable")
+    try:
+        clip = Path(row[0]).resolve(strict=True)
+        if not clip.is_relative_to(cache) or clip.suffix.lower() != ".wav" or not clip.is_file():
+            raise ValueError
+        with clip.open("rb") as stream:
+            data = stream.read(64 * 1024 * 1024 + 1)
+        if len(data) > 64 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != row[1]:
+            raise ValueError
+        with wave.open(io.BytesIO(data)) as wav:
+            if not wav.getnframes():
+                raise ValueError
+    except (ValueError, OSError, EOFError, wave.Error, RuntimeError):
+        raise HTTPException(409, "Check the cache directory or render this chapter again.") from None
+    return Response(data, media_type="audio/wav", headers={"Cache-Control": "no-store"})

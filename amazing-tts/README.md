@@ -298,3 +298,14 @@ database and render in `cast` mode.
 ## Local review
 
 Run `amazingtts dashboard work/raw.sqlite3` after identification. Open http://127.0.0.1:8765 in your browser. Use `--port` to change the port. Choose a chapter, then select **Unassigned** to review unresolved dialogue. Refresh after a render. The clip counts show recorded completions and do not check the files on disk.
+
+For playback and corrections on a working copy of a standard cast database, use the same cache directory as the renderer.
+
+```bash
+amazingtts dashboard work/raw.sqlite3 --edit --cache work/raw-wav
+```
+
+- **Playback** uses individual narrator and cast WAVs with matching hashes inside the chosen cache. Missing or damaged files require a new render. Playback is limited to 64 MiB per clip.
+- **Change speaker** is available on completed dialogue with `--edit`. Pick a character, type a new name or clear the field to unassign. Save writes to the database immediately. Cast rendering and edits are mutually exclusive. A stale edit requires a refresh.
+- **After editing**, run the original cast render command again. Only the affected cast record is removed. Existing M4B exports are unchanged until rendered again. Profile-migrated databases support review only.
+- **Updated local identification** recognizes additional explicit tags. Use a fresh database for a new comparison. Existing imported spans and completed assignments are preserved on resume. Keep frozen evaluation databases read-only.

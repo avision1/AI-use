@@ -438,6 +438,22 @@ def _repair(
     db.execute("UPDATE audio_renders SET status = 'pending' WHERE beat_id = ? AND mode = 'cast'", (beat_id,))
 
 
+@contextmanager
+def cast_lock(db):
+    """Prevent edits during synthesis, including between per-clip commits."""
+    from filelock import FileLock, Timeout
+
+    path = db.execute("PRAGMA database_list").fetchone()[2]
+    if not path:
+        yield
+        return
+    try:
+        with FileLock(path + ".cast.lock", timeout=0):
+            yield
+    except Timeout as exc:
+        raise ValueError("Cast is busy. Retry after rendering or editing finishes.") from exc
+
+
 def _render(
     db: sqlite3.Connection,
     mode: str,
@@ -458,7 +474,9 @@ def _render(
 ) -> RenderReport:
     if db.in_transaction:
         raise ValueError("Commit outstanding changes before rendering")
-    with _output_lock(output_path):
+    with _output_lock(output_path), ExitStack() as locks:
+        if mode == "cast":
+            locks.enter_context(cast_lock(db))
         clips, calls, hits, elapsed, warnings = _prepare_clips(
             db, mode, narrator_voice_id, config, pronunciation_map,
             synthesizer, cache_dir, chapters, repair, workers, expressive, check_audio,
