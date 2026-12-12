@@ -1,5 +1,6 @@
-"""Serve only public player assets. Audio never passes through this service."""
+"""Serve Novel Audio and optionally stream the configured library."""
 import json
+import library
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -8,10 +9,25 @@ PUBLIC = Path(__file__).parent / "public"
 
 
 class Player(BaseHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("X-Robots-Tag", "noindex, nofollow, nosnippet")
+        super().end_headers()
+
     def do_GET(self):
         path = self.path.split("?")[0]
-        if path == "/config.json":
-            body = json.dumps({"client": os.getenv("GOOGLE_CLIENT_ID", "")}).encode()
+        if path == "/library.json" or path.startswith("/listen/"):
+            try:
+                if not os.getenv("READER_ROOT"):
+                    if path != "/library.json":
+                        return self.send_error(404)
+                    body = b"[]"
+                elif path.startswith("/listen/"):
+                    return library.stream(self, path[8:])
+                else:
+                    body = json.dumps([row for _, row in library.catalog().values()]).encode()
+            except Exception as error:
+                print("Drive error", type(error).__name__, flush=True)
+                return self.send_error(503, "Library unavailable")
             mime = "application/json"
         elif path in ("/", "/player.js", "/style.css"):
             body = (PUBLIC / ("index.html" if path == "/" else path[1:])).read_bytes()

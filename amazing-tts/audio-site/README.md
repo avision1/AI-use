@@ -1,47 +1,21 @@
 # Novel Audio
 
-Run `python3 audio-site/local.py` and open http://127.0.0.1:8771 to browse completed Proofread recordings on the existing mounted Drive without OAuth setup. This local-only helper stays out of the Cloud Run image.
+Run `python3 audio-site/local.py` and open http://127.0.0.1:8771 to browse completed Proofread recordings on the existing mounted Drive. For just local files use `python3 audio-site/server.py` on port 8770.
 
-Run `python3 audio-site/server.py` from the checkout and open http://127.0.0.1:8770.
-**Open audio files** plays local M4B, M4A or MP3 files without a Google account.
-Choose recordings from one novel at a time for local chapter ordering.
+## Cloud Shell release
 
-## Separate US service
+Upload novel-links.zip to Cloud Shell. Run these commands from your home directory.
 
-The public service serves player assets and a public OAuth client ID only. It has no
-reader routes, Drive proxy, service credentials or database connection. Each listener
-authorizes their own Google account. Audio goes directly from Drive to their browser.
-Use the small site ZIP only. Never upload the project root or a credentials file.
+```
+unzip -o novel-links.zip -d novel-links
+bash novel-links/audio-site/deploy.sh
+python3 novel-links/scripts/novel_noindex.py
+```
 
-1. Upload `novel-audio.zip` to Cloud Shell in your home directory and run
-   `unzip novel-audio.zip -d novel-audio-release && bash novel-audio-release/audio-site/deploy.sh`.
-   This builds a new public Cloud Run service named novel-audio in novelreader-498904,
-   us-central1. Save its printed HTTPS URL. It scales to zero with a one-instance
-   maximum. Builds, image storage and requests can incur charges.
-2. In Google Auth Platform for novelreader-498904 configure branding and audience.
-   For personal testing use External, Testing and add your Google account as a test user.
-   Add the restricted scope `https://www.googleapis.com/auth/drive.readonly` under
-   Data Access. It allows reading **all** Drive files accessible to that account.
-   Only grant it if comfortable with that access. For broader publication review
-   [Google's scope requirements](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
-3. Under Clients create a Web application with the printed HTTPS origin under
-   Authorized JavaScript origins (no path). Only the public client ID is needed.
-   Run `bash novel-audio-release/audio-site/deploy.sh YOUR_ID.apps.googleusercontent.com`.
-   For local testing optionally register http://localhost:8770 and run
-   `GOOGLE_CLIENT_ID=YOUR_ID.apps.googleusercontent.com python3 audio-site/server.py`.
-4. Open the service URL, choose Connect Drive, then Sign in to Drive. Choose the
-   account containing NovelScraper. Sign in again after token expiry or reload.
-   The [browser token](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
-   stays in memory. Playback offsets stay in this browser profile. Use a private
-   browser profile on shared devices.
+The first script uses the ROOT_FOLDER_ID literal from ~/web-service/main.py and the US website runtime service account. It deploys novel-audio to novelreader-498904 in us-central1. A 503 during verification means the library is unavailable. Check Drive sharing with the reader account. No OAuth client or credential files are needed.
 
-## Library
+Anyone with the link can browse book folder names with published audio and play or copy the recordings. Never put private recordings in this layout. The service matches NovelScraper/BOOK/audio/amazingtts-{cast,narrator}-{chapter-N,book}-<16 lowercase hex>.m4b. It caches the catalog for two minutes. It serves no SQLite, raw text or general Drive download endpoint. Playback passes through Cloud Run and uses byte ranges. Compute, network, builds and storage can cost money. Listening positions stay in each browser.
 
-Render in Proofread mode, wait for Drive sync, then reconnect. The site matches
-`NovelScraper/<book>/audio/amazingtts-{cast,narrator}-{chapter-N,book}-<16 hex>.m4b`.
-Keep novel folder names unique. Auto-next follows contiguous chapters in the
-same voice mode and chooses the newest upload for duplicate chapter numbers.
-A full export is one recording of the imported selection. Select individual
-chapters for lower transfer and memory use. Each play downloads the selected
-file in full before playback. Large exports can exceed mobile browser memory.
-Local selection also works on synced files. The player never downloads SQLite.
+The second script uses Cloud Shell Docker to layer a Flask response header onto the three running reader/API images individually. It preserves dependencies and regional versions. It requires standard buildpack /workspace/main.py, a single latest traffic target and a matching source-deploy image. It stages each change on a tagged URL, checks the header, then promotes it. Check results per service. If staging fails, the live revision stays in place but traffic can be pinned. Review the printed rollback command. Reapply the header to future reader source deployments. No genealogy services are targeted.
+
+All four applications send X-Robots-Tag noindex after successful rollout. This asks compliant search engines to omit the pages on recrawl. It does not restrict access. Keep crawling allowed.

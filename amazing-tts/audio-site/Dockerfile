@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY server.py .
+RUN pip install --no-cache-dir "google-auth>=2,<3" "requests>=2.32,<3"
+COPY server.py library.py .
 COPY public public
 USER 65534
 CMD ["python", "server.py"]

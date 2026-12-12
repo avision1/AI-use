@@ -4,6 +4,8 @@ This is the continuation point for the context-aware web novel narrator. Read th
 
 ## Current state
 
+December 11 · [Public link playback and search exclusion](../audio-site/README.md). Original OAuth build deployed by user at https://novel-audio-360510187983.us-central1.run.app. New no-login build and [three-service rollout](../scripts/novel_noindex.py) packaged as novel-links.zip, pending Cloud Shell deployment. Three focused tests passed. Chrome verified seek and noindex locally with simulated Drive. Flask patch compiled on all four supplied source versions. Production headers, Docker rollout and live Drive playback unverified. Audio now traverses Cloud Run, with potential transfer charges.
+
 December 11 · [Novel Audio](../audio-site/README.md) separate player and [SQLite publication](../src/amazingtts/dashboard_jobs.py). 301 offline tests passed. Chrome at 375px verified M4B playback, seek, resume and chapter transitions with mocked Drive, and local mounted playback with synthetic Proofread output. No real Drive writes. Local mount helper on 8771. Cloud Shell package work/novel-audio.zip. No gcloud session or browser host available. Deployment, OAuth and live sync remain unverified. Existing websites unchanged.
 
 December 11 · **300 offline tests passed.** All six approved Phase 4 additions implemented. [Standalone and Proofread launch guide](../README.md#standalone-and-proofread-modes). The previous library, voice, playback and repair checkpoint was amazingtts `92d5778`, AI-use `3dbfed5`. Keep syncing both main branches. No Proofread checkout changes. Future optional enhancements require user approval.

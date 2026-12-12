@@ -3,3 +3,4 @@
 !server.py
 !public/
 !public/**
+!library.py

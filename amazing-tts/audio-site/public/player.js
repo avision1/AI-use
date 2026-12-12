@@ -2,77 +2,23 @@
 const $ = id => document.getElementById(id);
 const audio = document.querySelector("audio");
 const message = text => $("status").textContent = text;
-let token, catalog = [], current, serial = 0, objectURL, lastSave = 0;
-const api = "https://www.googleapis.com/drive/v3/files";
-async function drive(path) {
-  const response = await fetch(api + path, {headers:{Authorization:"Bearer " + token}});
-  if (!response.ok) throw Error(response.status === 401 ?
-    "Drive session expired. Connect Drive again." : "Drive returned " + response.status + ". Try reconnecting.");
-  return response;
-}
-async function list(q) {
-  const files = [];
-  let pageToken = "";
-  do {
-    const params = new URLSearchParams({q:"trashed=false and " + q, pageSize:1000,
-      fields:"nextPageToken,files(id,name,parents,size,modifiedTime)",pageToken});
-    const data = await (await drive("?" + params)).json();
-    files.push(...data.files);
-    pageToken = data.nextPageToken;
-  } while (pageToken);
-  return files;
-}
+let catalog = [], current, serial = 0, objectURL, lastSave = 0;
 function entry(file, book) {
   const match = /^amazingtts-(cast|narrator)-(book|chapter-(\d+))-([a-f0-9]{16})\.m4b$/i.exec(file.name);
   const mode = match?.[1] || "Local";
   const chapter = Number(match?.[3] || 0);
-  return {file, book, mode, chapter, key:"novel.audio:" + (file.id || file.mounted || file.name + ":" + file.size),
+  return {file, book, mode, chapter, key:"novel.audio:" + (file.stream || file.mounted || file.name + ":" + file.size),
     label:match ? mode + " · " + (chapter ? "Chapter " + chapter : "Full export") : file.name};
 }
 async function scan() {
   message("Looking for completed recordings…");
-  const folder = "mimeType='application/vnd.google-apps.folder'";
-  const roots = await list(folder + " and name='NovelScraper'");
-  if (!roots.length) throw Error("No NovelScraper folder found in this account.");
-  const books = new Map();
-  for (const root of roots) {
-    for (const book of await list(folder + " and '" + root.id + "' in parents")) books.set(book.id,book.name);
-  }
-  const folders = new Map();
-  for (const f of await list(folder + " and name='audio'")) {
-    const parent = f.parents?.[0];
-    if (books.has(parent)) folders.set(f.id,books.get(parent));
-  }
-  const tracks = [];
-  for (const file of await list("name contains 'amazingtts-'")) {
-    const book = folders.get(file.parents?.[0]);
-    if (!book || !Number(file.size)) continue;
-    const item = entry(file,book);
-    if (item.mode !== "Local") tracks.push(item);
-  }
-  load(tracks);
-}
-$("drive").onclick = async () => {
   try {
-    const {client} = await (await fetch("/config.json")).json();
-    if (!client) return message("Drive sign-in needs a Google web client ID. Local playback is available.");
-    if (!window.google?.accounts) {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.onload = () => { $("drive").textContent = "Sign in to Drive"; message("Click Sign in to Drive to choose your Google account."); };
-      script.onerror = () => message("Could not load Google sign-in.");
-      document.head.append(script);
-      return;
-    }
-    google.accounts.oauth2.initTokenClient({client_id:client,
-      scope:"https://www.googleapis.com/auth/drive.readonly",
-      callback:result => {
-        if (!result.access_token) return message("Drive sign-in cancelled.");
-        token = result.access_token;
-        scan().catch(error => message(error.message));
-      }}).requestAccessToken();
+    const response = await fetch("/library.json");
+    if (!response.ok) throw Error("Library unavailable. Check the audio service's Drive access.");
+    load((await response.json()).map(file => entry(file,file.book)));
   } catch (error) { message(error.message); }
-};
+}
+$("drive").onclick = scan;
 $("open").onclick = () => $("files").click();
 $("files").onchange = e => load([...e.target.files].map(file => entry(file,"Local recordings")));
 function position(item) {
@@ -101,7 +47,7 @@ if (location.port === "8771" && ["127.0.0.1","localhost"].includes(location.host
     } catch (error) { message(error.message); }
   };
   $("drive").replaceWith(refresh);
-}
+} else { scan(); }
 function load(items) {
   ++serial;
   save();
@@ -162,9 +108,14 @@ async function play(item) {
   if (objectURL) URL.revokeObjectURL(objectURL);
   message("Opening " + item.label + "…");
   try {
-    const blob = item.file.mounted ? await (await mounted(item.file.mounted)).blob() : item.file.id ? await (await drive("/" + encodeURIComponent(item.file.id) + "?alt=media")).blob() : item.file;
-    if (generation !== serial) return;
-    if (blob.size !== Number(item.file.size)) throw Error("Incomplete download. Please retry.");
+    let url = item.file.stream;
+    if (!url) {
+      const blob = item.file.mounted ? await (await mounted(item.file.mounted)).blob() : item.file;
+      if (generation !== serial) return;
+      if (blob.size !== Number(item.file.size)) throw Error("Incomplete download. Please retry.");
+      objectURL = URL.createObjectURL(blob.slice(0,blob.size,/\.mp3$/i.test(item.file.name) ? "audio/mpeg" : "audio/mp4"));
+      url = objectURL;
+    }
     current = item;
     $("title").textContent = item.book;
     $("track").textContent = item.label;
@@ -174,8 +125,7 @@ async function play(item) {
       if (start < audio.duration) audio.currentTime = start;
       audio.playbackRate = Number($("speed").value);
     };
-    objectURL = URL.createObjectURL(blob.slice(0,blob.size,/\.mp3$/i.test(item.file.name) ? "audio/mpeg" : "audio/mp4"));
-    audio.src = objectURL;
+    audio.src = url;
     draw();
     message("");
     await audio.play();

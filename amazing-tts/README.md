@@ -342,7 +342,7 @@ Use `--auto-repair` on `render` or `narrate` to check cached and new audio, rege
 ### Separate audiobook website
 
 [Novel Audio](audio-site/README.md) runs independently at http://127.0.0.1:8770
-with `python3 audio-site/server.py`. Open local files or configure direct Drive playback.
+with `python3 audio-site/server.py`. Open local files or use the mounted Drive player.
 After each successful Proofread render the dashboard also publishes the imported
 workspace's SQLite snapshot to `NovelScraper/BOOK/tts/narration.sqlite3`.
 This reserved file is replaced on subsequent renders, including renders from a
