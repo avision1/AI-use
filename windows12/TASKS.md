@@ -1,5 +1,11 @@
 # Stable tasks
 
+## Current priorities — 2026-12-11
+
+1. B30-1 complete. Streaming parser and storage checks passed offline validation. See [measurements](docs/RESOURCE_EFFICIENCY.md#tool-bootstrap-memory--2026-12-11).
+2. B30-2 pending. Measure guest trim and total peak allocation during a fresh image build with the 28 GB monitor threshold. Audit in place, then retire the stopped builder before installation.
+3. B30-3 pending. Compare installed 2 GiB guests on matched hardware, recording startup, settled CPU, RAM and a file restore. Keep KDE Connect enabled given the previous negative trial.
+
 ## Restart priorities — 2026-11-30
 
 1. Verify Preview9's Windows-style screenshot action on a fresh Wayland profile. Exercise Win+Shift+S, Print, Win+Shift+Print and Win+Shift+R. Verify the documented taskbar keys and Overview. Keep native Spectacle clipboard defaults and test capture and paste before documenting that workflow. [Spectacle actions](https://sources.debian.org/src/kde-spectacle/4%3A6.3.5-2/desktop/org.kde.spectacle.desktop.cmake)

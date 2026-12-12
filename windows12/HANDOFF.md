@@ -1,5 +1,13 @@
 # Windows12 restart handoff — 2026-11-06 America/Chicago
 
+## Restart under 30 GB — 2026-12-11
+
+GitHub main [dbfda438](https://github.com/avision1/AI-use/commit/dbfda438c9d301b3ace430274bf5574f0c0e0c20) contains the build changes. Local main started at c328d82 with identical Windows12 sources to pre-change remote main but divergent shared history. Preserve unrelated work and never force push. Older retained-disk instructions below are historical.
+
+The offline two-vCPU TCG guest passed 136 tests, deterministic packaging and dpkg inspection. Evidence is in `artifacts/overlay-check-dac5ad23cec9a825820d6a5e1e2298e2/`. Source tar SHA-256 `a8e4f0c4858640543462bd64f6140ad25f66f7642cc3bb07acc040f39c72c8db`. Package SHA-256 `138ebff0f29ecbb4cad0617245368459476fb003c539c4fa559268f7e1eeece1` matches archived Preview10. QEMU stopped cleanly and the disposable disk was removed. Authenticated VM and ISO tools, pinned cloud image and evidence remain. Allocation after cleanup was 566,722,560 bytes. No local preview ISO or installed baseline. [Archive recovery](docs/LOCAL_REMOVAL.md#restore-preview10-from-another-computer)
+
+Next run `du -sx -B1 . && df -B1 . && free -h` from windows12. Follow the [budget procedure](RUNBOOK.md#current-storage-budget--2026-12-11). KVM was unavailable inside the sandbox. Use a fresh controlled build to measure discard and peak allocation before claiming ISO savings. Keep the installed comparison separate.
+
 ## Full-stop checkpoint — 2026-11-30
 
 The user requested a full stop and local cleanup after maximizing GitHub preservation. The Debian KDE retry was stopped while still at boot, before installation. The runner lock is free. Preview10 development and benchmark work are stopped. The last installation, build and audit facts are recorded below. [Draft archive](https://github.com/avision1/AI-use/releases/tag/untagged-5b3c9e6e3c2993a2d8b8)

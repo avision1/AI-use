@@ -1,5 +1,9 @@
 # Project state — current handover, 2026-11-06 America/Chicago
 
+## Builder efficiency checkpoint — 2026-12-11
+
+The project resumed with a 30 GB total limit. Tool index parsing used 63.2% less peak RSS on the measured inputs. The offline guest passed 136 checks and reproduced the Preview10 package. No VM is running. Full image storage and installed performance remain unmeasured for this change. [Current handoff](HANDOFF.md#restart-under-30-gb--2026-12-11)
+
 ## Stopped at user request — 2026-11-30
 
 The Debian KDE retry stopped before installation and no VM work remains active. Preview10 passed the content audit, Secure Boot installation, the 2 GiB installed desktop check, multilingual font rendering and System Monitor's disk read/write test. This checkpoint records the last development state for archival. See the GitHub draft archive and its asset manifests for the exact files preserved remotely.
