@@ -2,7 +2,7 @@
 
 ## Current managed session
 
-Follow the [managed-session runbook](RUNBOOK.md#managed-session-without-kvm-or-network-sockets) when this session has no KVM or socket access. Keep one low-priority VM active, measure RAM and SSD headroom before each launch, and keep the project under 60 GB total allocation. Reconcile actual artifacts and GitHub main before relying on older checkpoints.
+Follow the [managed-session runbook](RUNBOOK.md#managed-session-without-kvm-or-network-sockets) when this session has no KVM or socket access. Keep one low-priority VM active, measure RAM and SSD headroom before each launch, and keep the project under 30 GB total allocation. Reconcile actual artifacts and GitHub main before relying on older checkpoints.
 
 ## Efficiency and upstream issues
 

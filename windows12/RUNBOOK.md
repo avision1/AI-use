@@ -1,5 +1,9 @@
 # Runbook
 
+## Current storage budget — 2026-12-11
+
+From the contained environment, run `du -sx -B1 .`, `df -B1 .` and `free -h` before each VM. The fresh builder requires at least 24 GB of project headroom below 28 GB, so begin with at most 4 GB allocated. Check again after downloads. Start `python3 -B scripts/build-monitor.py --auto-cleanup` alongside the active builder. Exports of at least 1 MiB must fit below the pause threshold. Budget later audits and installations separately. Record the builder allocation before and after guest trim, then retire the stopped disk after successful export and audit. Keep total usage below 30,000,000,000 bytes throughout.
+
 ## Repeat the Preview6 2 GiB installed profile
 
 Preview6 has an audited ISO and a stopped Secure Boot Calamares baseline with its final NVRAM. The first installed review passed under KVM. Check the shared runner lock, filesystem and project allocation before starting a fresh child. Use the [contained environment](#contained-setup) and the approved execution path with the existing KVM device. Keep the guest offline for the matched resource comparison. [Build and installed evidence](HANDOFF.md#preview6-iso-export-and-audit--2026-11-29)
@@ -15,7 +19,7 @@ For the Preview5 comparison, select `artifacts/calamares-secure-preview5-retry/r
 
 ## Managed session without KVM or network sockets
 
-Inspect `/dev/kvm`, `taskset -pc $$`, `free -h`, `du -sx -B1 .` and `df -B1 .` before scheduling a guest. On the 12-logical-CPU, 15 GiB session on November 29, the project used CPUs 10–11 at niceness 19 and idle I/O priority. The overlay guest uses 2 GiB of RAM. A desktop guest uses 4 GiB. Check free RAM and storage between guests, keep at most one guest running, and keep total project allocation below 60 GB.
+Inspect `/dev/kvm`, `taskset -pc $$`, `free -h`, `du -sx -B1 .` and `df -B1 .` before scheduling a guest. On the 12-logical-CPU, 15 GiB session on November 29, the project used CPUs 10–11 at niceness 19 and idle I/O priority. The overlay guest uses 2 GiB of RAM. A desktop guest uses 4 GiB. Check free RAM and storage between guests, keep at most one guest running, and keep total project allocation below 30 GB.
 
 From the contained environment, run the offline preflight with cached authenticated tools and a pinned cloud image:
 
@@ -27,16 +31,16 @@ This mode exports a checksum-matched desktop package and needs no network socket
 
 ## Resume preview5 after the six-minute checkpoint
 
-No preview5 full build has started. The retained reference is `artifacts/vm-build-clockfix-003/windows12-amd64-preview.iso`, SHA256 `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54`. Start with [the current handoff](HANDOFF.md#daily-drive-validation--2026-11-20) for the 106 passing source checks, retained evidence and stopped job state. Reconcile the runner lock and QMP before starting a VM. The 60 GB limit applies to total local project allocation. Check `du -sx -B1 .` and `df -B1 .` before the build and each further allocation. Keep one VM active and leave SSD headroom.
+No preview5 full build has started. The retained reference is `artifacts/vm-build-clockfix-003/windows12-amd64-preview.iso`, SHA256 `df8b15f269e4876d9ee1468e7912fdd87edc6a86bbe4eb21b4d6e28654f95d54`. Start with [the current handoff](HANDOFF.md#daily-drive-validation--2026-11-20) for the 106 passing source checks, retained evidence and stopped job state. Reconcile the runner lock and QMP before starting a VM. The 30 GB limit applies to total local project allocation. Check `du -sx -B1 .` and `df -B1 .` before the build and each further allocation. Keep one VM active and leave SSD headroom.
 
 From `windows12/` with the [contained environment](#contained-setup), verify that the source check for the exact candidate passed and its VM shut down. If a build input or covered source changed, run `nice -n 19 ionice -c 3 taskset -c 8-11 python3 -B scripts/check-overlay-vm.py` and wait for its result. Preserve the report and package proof before reclaiming the disposable check disk. With `.work/builder/runs/preview5` and `artifacts/vm-build-preview5` both unused, launch the fresh builder, then start the monitor in a separate TTY once `active-build.json` records `preview5`.
 
 ```bash
 nice -n 19 ionice -c 3 taskset -c 8-11 python3 -Bu scripts/build-vm.py --fresh-run preview5 --accelerator kvm --cpu-profile host --vcpus 4
-nice -n 19 ionice -c 3 taskset -c 8-11 python3 -B scripts/build-monitor.py --interval 60 --auto-cleanup --project-byte-limit 57000000000
+nice -n 19 ionice -c 3 taskset -c 8-11 python3 -B scripts/build-monitor.py --interval 60 --auto-cleanup --project-byte-limit 28000000000
 ```
 
-The optional 57 GB early guard leaves room below 60 GB. If the monitor pauses the guest, confirm QMP status and resolve the allocation before any explicit resume. It does not cover growth between polls or later audit and installation work, so budget those steps separately. After the builder and monitor stop, require `build.exit` of `0` and a matching ISO checksum. Use the stored authenticated ISO tools, or prepare them with `python3 -B scripts/build-tools.py --profile iso` if absent.
+The default 28 GB early guard leaves room below 30 GB. If the monitor pauses the guest, confirm QMP status and resolve the allocation before any explicit resume. It does not cover growth between polls or later audit and installation work, so budget those steps separately. After the builder and monitor stop, require `build.exit` of `0` and a matching ISO checksum. Use the stored authenticated ISO tools, or prepare them with `python3 -B scripts/build-tools.py --profile iso` if absent.
 
 ```bash
 nice -n 19 ionice -c 3 taskset -c 8-11 python3 -B scripts/audit-iso.py artifacts/vm-build-preview5/windows12-amd64-preview.iso --source-archive .work/builder/runs/preview5/checks.tar --source-lock .work/builder/runs/preview5/build-source.sha256 --output artifacts/audit-preview5
@@ -86,7 +90,7 @@ Use `python3 -B scripts/build-monitor.py --interval 60 --auto-cleanup` during th
 
 `clockfix-002` is occupied by the interrupted run. For low-priority work on this host use `nice -n 19 ionice -c 3 taskset -c 8-11`. The original gaming limit used just CPU 11. Check the allowed CPU list before reusing that prefix on another host. After `clockfix-003` exports a real ISO and the builder exits successfully, the follow-on session prepares ISO tools with `python3 -B scripts/build-tools.py --profile iso`, then runs `python3 -B scripts/validate-after-build.py` for the content audit and BIOS capture under the same resource limits.
 
-For this run the user authorized 60 GB of total local project allocation, with space left free on the SSD and host responsiveness maintained. Use `du -sx -B1 .` and `df -B1 .` from `windows12/` to check both limits before allocating a new VM disk or retaining a large derived copy. Use the existing runner and monitor for active jobs and avoid overlapping heavy stages.
+For this run the user authorized 30 GB of total local project allocation, with space left free on the SSD and host responsiveness maintained. Use `du -sx -B1 .` and `df -B1 .` from `windows12/` to check both limits before allocating a new VM disk or retaining a large derived copy. Use the existing runner and monitor for active jobs and avoid overlapping heavy stages.
 
 After reviewing the BIOS captures and confirming that guest and queue have stopped, prepare authenticated OVMF with `python3 -B scripts/build-tools.py --profile firmware`. For the normal UEFI Calamares gate, use a TTY and run the following commands one at a time under the same resource limits. Run the installed-disk review after Calamares completes, its session log is exported, and the live guest has shut down cleanly.
 

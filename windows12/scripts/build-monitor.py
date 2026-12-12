@@ -11,23 +11,14 @@ RUNS=runpy.run_path(str(ROOT/'scripts/build-run-state.py'),run_name='monitor_run
 def safe(path):
  if path.is_symlink() or not path.resolve().is_relative_to(ROOT):raise SystemExit('Monitor path escapes project')
  return path
-def project_allocated_bytes(root,env):
- # GNU du uses allocated blocks by default and counts each hard link once.
- result=subprocess.run(['du','-s','-x','-B1','--','.'],cwd=root,env=dict(env,LC_ALL='C'),
-                       stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,errors='replace',timeout=15)
- if result.returncode:
-  raise ValueError('du exit '+str(result.returncode)+': '+result.stderr.strip()[-512:])
- match=re.fullmatch(r'([0-9]{1,20})\t\.\n?',result.stdout)
- if match is None:raise ValueError('Unexpected du allocation summary')
- return int(match[1])
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument('--interval',type=int,default=60)
  parser.add_argument('--auto-cleanup',action='store_true')
- parser.add_argument('--project-byte-limit',type=int,help='Pause at this allocated byte count on the project filesystem (sampled once per interval)')
+ parser.add_argument('--project-byte-limit',type=int,default=RUNS['PAUSE_AT'],help='Pause at this allocated byte count on the project filesystem (sampled once per interval)')
  parser.add_argument('--console-id',help='Optional observed UART serialN already redirected to ringbuf; never redirects automatically')
  args=parser.parse_args()
- if args.project_byte_limit is not None and args.project_byte_limit<=0:parser.error('--project-byte-limit requires a positive byte count')
+ if not 0<args.project_byte_limit<=RUNS['PAUSE_AT']:parser.error('--project-byte-limit must be between 1 and 28000000000 bytes')
  selected,pinned=RUNS['active'](ROOT)
  WORK=selected['work'];OUT=selected['output'];BASE=selected['base']
  def unchanged():RUNS['unchanged'](ROOT,pinned)
@@ -75,7 +66,7 @@ def main():
   report={'time':time.time(),'project_byte_limit':limit}
   reason=None
   try:
-   allocated=project_allocated_bytes(ROOT,env)
+   allocated=RUNS['project_allocated_bytes'](ROOT,env)
    report['project_allocated_bytes']=allocated
    if allocated>=limit:reason=f'Project allocation {allocated} bytes reached the limit of {limit} bytes'
   except (OSError,subprocess.TimeoutExpired,ValueError) as error:
@@ -142,7 +133,7 @@ def main():
  while True:
   unchanged()
   if args.auto_cleanup and not (OUT/'build.exit').exists():cleanup()
-  if args.project_byte_limit is not None and time.monotonic()>=next_project_sample and not safe(OUT/'build.exit').exists():
+  if time.monotonic()>=next_project_sample and not safe(OUT/'build.exit').exists():
    next_project_sample=time.monotonic()+args.interval
    check_project_limit()
   if args.console_id is not None:read_console()

@@ -44,12 +44,20 @@ def verify_index(index,release,suite):
    if os.fstat(payload.fileno()).st_size==int(size) and hashlib.file_digest(payload,'sha256').hexdigest()==digest:
     return
  raise SystemExit('Signed Packages size/SHA256 mismatch: '+suite)
-def fields(block):
- d={}
- for line in block.splitlines():
-  if line and not line.startswith(' ') and ': ' in line:
-   k,v=line.split(': ',1);d[k]=v
- return d
+INDEX_FIELDS=frozenset(('Package','Version','Filename','SHA256','Pre-Depends','Depends','Provides'))
+def index_records(index):
+ # Only retain fields consumed by resolution, verification and the lock file.
+ record={}
+ with lzma.open(index,'rt',encoding='utf-8') as lines:
+  for line in lines:
+   if line=='\n':
+    if 'Package' in record:yield record
+    record={}
+   elif not line.startswith(' '):
+    key,separator,value=line.partition(': ')
+    if separator and key in INDEX_FIELDS:record[key]=value.rstrip('\n')
+ if 'Package' in record:yield record
+
 def main():
  global TOOLS
  parser=argparse.ArgumentParser(description=__doc__)
@@ -102,9 +110,8 @@ def main():
   authenticated=verified_release(verifier,keyring,rel)
   ix=WORK/f'{identity[0]}-{suite}-Packages.xz';get(f'{base}/dists/{suite}/main/binary-amd64/Packages.xz',ix)
   verify_index(ix,authenticated,suite)
-  for block in lzma.open(ix,'rt').read().split('\n\n'):
-   f=fields(block)
-   if 'Package' in f: f['base']=base;packages.setdefault(f['Package'],[]).append(f)
+  for f in index_records(ix):
+   f['base']=base;packages.setdefault(f['Package'],[]).append(f)
  actual_names=set(packages)
  for candidates in list(packages.values()):
   for candidate in candidates:
@@ -138,11 +145,13 @@ def main():
     todo.append(chosen)
  for name,operator,version in constraints:
   if subprocess.run(['dpkg','--compare-versions',selected[name]['Version'] if name in actual_names else selected[name]['_ProvidedVersion'],operator,version],env=ENV).returncode!=0:sys.exit('Selected dependency version conflicts: '+name+' '+operator+' '+version)
+ del packages,actual_names,constraints
  TOOLS.mkdir(parents=True,exist_ok=True)
  bounded(WORK/'debs').mkdir(exist_ok=True)
  def download(item):
   name,f=item;deb=WORK/'debs'/Path(f['Filename']).name;get(f['base']+'/'+f['Filename'],deb)
-  if hashlib.sha256(deb.read_bytes()).hexdigest()!=f['SHA256']:raise RuntimeError('Package SHA256 mismatch: '+name)
+  with deb.open('rb') as stream:
+   if hashlib.file_digest(stream,'sha256').hexdigest()!=f['SHA256']:raise RuntimeError('Package SHA256 mismatch: '+name)
   return deb
  with ThreadPoolExecutor(max_workers=6) as pool:
   unique={f['Filename']:(name,f) for name,f in selected.items()}

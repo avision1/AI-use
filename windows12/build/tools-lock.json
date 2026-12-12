@@ -8,9 +8,9 @@
   },
   "qemu-utils": {
     "Package": "qemu-utils",
-    "Version": "1:8.2.2+ds-0ubuntu1.18",
-    "Filename": "pool/main/q/qemu/qemu-utils_8.2.2+ds-0ubuntu1.18_amd64.deb",
-    "SHA256": "10695e57937d8a1d0ec6d017a6770d02353ec0c9500e4a36928230b2d39026c5",
+    "Version": "1:8.2.2+ds-0ubuntu1.20",
+    "Filename": "pool/main/q/qemu/qemu-utils_8.2.2+ds-0ubuntu1.20_amd64.deb",
+    "SHA256": "38bed91d5a7f8b1f007234bf49e0c855bbb3d72a778a76feca93da0cb3ce32d5",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "zlib1g": {
@@ -22,30 +22,30 @@
   },
   "libc6": {
     "Package": "libc6",
-    "Version": "2.39-0ubuntu8.12",
-    "Filename": "pool/main/g/glibc/libc6_2.39-0ubuntu8.12_amd64.deb",
-    "SHA256": "d821b41fc59cb4978ecd53bc83e5c964ac15d305c8d2ac4c8a35aebe55010fb9",
+    "Version": "2.39-0ubuntu8.13",
+    "Filename": "pool/main/g/glibc/libc6_2.39-0ubuntu8.13_amd64.deb",
+    "SHA256": "e6fe66bfd5bbb40043020611458689937464965f928832128bb952deb6c4e37f",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libgcc-s1": {
     "Package": "libgcc-s1",
-    "Version": "14.2.0-4ubuntu2~24.04.1",
-    "Filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-4ubuntu2~24.04.1_amd64.deb",
-    "SHA256": "aa7fadbe33b78bcf99885318040601c550c208929565b179891d9a3cc2aa68cd",
-    "base": "https://archive.ubuntu.com/ubuntu"
+    "Version": "14.2.0-4ubuntu2~24.04.2",
+    "Filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-4ubuntu2~24.04.2_amd64.deb",
+    "SHA256": "7f73898296df2842701361260233d9938c7d3b4a8bbdf358db315ad7f156f193",
+    "base": "https://security.ubuntu.com/ubuntu"
   },
   "gcc-14-base": {
     "Package": "gcc-14-base",
-    "Version": "14.2.0-4ubuntu2~24.04.1",
-    "Filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-4ubuntu2~24.04.1_amd64.deb",
-    "SHA256": "b95c172411a7fdae70307cf33a9f5320ba5e056b556454543dd5b679d5ce1c4f",
-    "base": "https://archive.ubuntu.com/ubuntu"
+    "Version": "14.2.0-4ubuntu2~24.04.2",
+    "Filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-4ubuntu2~24.04.2_amd64.deb",
+    "SHA256": "321fb3847214e0995bd59b833993bc6295cf9c9019eaeb09d31b540e12c7c69a",
+    "base": "https://security.ubuntu.com/ubuntu"
   },
   "libzstd1": {
     "Package": "libzstd1",
-    "Version": "1.5.5+dfsg2-2build1.1",
-    "Filename": "pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2build1.1_amd64.deb",
-    "SHA256": "dfcf25061e07aad7efd3f4f880ba5ad4d4d09ebe7fc8cc77ab6b8a161d6d4727",
+    "Version": "1.5.5+dfsg2-2ubuntu0.1",
+    "Filename": "pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2ubuntu0.1_amd64.deb",
+    "SHA256": "e1fde746dfc7e66f0606c2d4e2c55c8f1f430f37ac3a634680ba77e73c114bdb",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "liburing2": {
@@ -148,16 +148,16 @@
   },
   "libmount1": {
     "Package": "libmount1",
-    "Version": "2.39.3-9ubuntu6.6",
-    "Filename": "pool/main/u/util-linux/libmount1_2.39.3-9ubuntu6.6_amd64.deb",
-    "SHA256": "8f2c25589f187dacfdc5bb6be2af0aee6c2ba7b4d2edd1ca4b26753469f07aae",
+    "Version": "2.39.3-9ubuntu6.7",
+    "Filename": "pool/main/u/util-linux/libmount1_2.39.3-9ubuntu6.7_amd64.deb",
+    "SHA256": "ba2d9375c6464167172a07578e89ab7487ce2cfa8159a2fdae664563990bf47b",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libblkid1": {
     "Package": "libblkid1",
-    "Version": "2.39.3-9ubuntu6.6",
-    "Filename": "pool/main/u/util-linux/libblkid1_2.39.3-9ubuntu6.6_amd64.deb",
-    "SHA256": "3bcf169cd65e2539059b2287924090fc629f9bf90f595fc25465a7efe950ee82",
+    "Version": "2.39.3-9ubuntu6.7",
+    "Filename": "pool/main/u/util-linux/libblkid1_2.39.3-9ubuntu6.7_amd64.deb",
+    "SHA256": "fc5c1719f0ab587554d299f8362523257fb1033aed987168d50697b95cf50562",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libfuse3-3": {
@@ -176,9 +176,9 @@
   },
   "qemu-system-x86": {
     "Package": "qemu-system-x86",
-    "Version": "1:8.2.2+ds-0ubuntu1.18",
-    "Filename": "pool/main/q/qemu/qemu-system-x86_8.2.2+ds-0ubuntu1.18_amd64.deb",
-    "SHA256": "14602e262627adac030329d2cecfee5f6c0938b34566ff2ea2d4c9a9eb02430d",
+    "Version": "1:8.2.2+ds-0ubuntu1.20",
+    "Filename": "pool/main/q/qemu/qemu-system-x86_8.2.2+ds-0ubuntu1.20_amd64.deb",
+    "SHA256": "bb68e70dd706a929e517d6439a4b330728f4e48aec5a100a8d6fd8eebf102a9e",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "ipxe-qemu": {
@@ -190,16 +190,16 @@
   },
   "qemu-system-data": {
     "Package": "qemu-system-data",
-    "Version": "1:8.2.2+ds-0ubuntu1.18",
-    "Filename": "pool/main/q/qemu/qemu-system-data_8.2.2+ds-0ubuntu1.18_all.deb",
-    "SHA256": "a14b88d864859bd61c8a3274971da4ecb7da6cec15be6c265d0d411f783d5f2e",
+    "Version": "1:8.2.2+ds-0ubuntu1.20",
+    "Filename": "pool/main/q/qemu/qemu-system-data_8.2.2+ds-0ubuntu1.20_all.deb",
+    "SHA256": "8ab5e5d7d35b9babe2661b7b02cf52ba3c97c7a389aeae938b952cdaf12a227b",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "qemu-system-common": {
     "Package": "qemu-system-common",
-    "Version": "1:8.2.2+ds-0ubuntu1.18",
-    "Filename": "pool/main/q/qemu/qemu-system-common_8.2.2+ds-0ubuntu1.18_amd64.deb",
-    "SHA256": "0a0b744f31e87d72dd0465436b8dfbb1ef9f574ecd0d5a2e9dd8c5cb7d0fef1f",
+    "Version": "1:8.2.2+ds-0ubuntu1.20",
+    "Filename": "pool/main/q/qemu/qemu-system-common_8.2.2+ds-0ubuntu1.20_amd64.deb",
+    "SHA256": "829158405b08173620ab323508815310d130eb3627b21eb1941dc4be6b24e9ec",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "acl": {
@@ -295,9 +295,9 @@
   },
   "libsqlite3-0": {
     "Package": "libsqlite3-0",
-    "Version": "3.45.1-1ubuntu2.9",
-    "Filename": "pool/main/s/sqlite3/libsqlite3-0_3.45.1-1ubuntu2.9_amd64.deb",
-    "SHA256": "e04c9d3cf7d0fc4d63332bea2395280550a0b5daef35d19c3c079fc2e96a92e5",
+    "Version": "3.45.1-1ubuntu2.12",
+    "Filename": "pool/main/s/sqlite3/libsqlite3-0_3.45.1-1ubuntu2.12_amd64.deb",
+    "SHA256": "37f8c86a04ede6f07344b78c1d8f49c5af06ceafd74f92f35e9db9275bef9ea4",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libnspr4": {
@@ -351,16 +351,16 @@
   },
   "libasound2t64": {
     "Package": "libasound2t64",
-    "Version": "1.2.11-1ubuntu0.3",
-    "Filename": "pool/main/a/alsa-lib/libasound2t64_1.2.11-1ubuntu0.3_amd64.deb",
-    "SHA256": "5d17bfb5683eb99f1be951fe48e1be5bf3c52391913b6b74a8aecf9b4f5e779f",
+    "Version": "1.2.11-1ubuntu0.6",
+    "Filename": "pool/main/a/alsa-lib/libasound2t64_1.2.11-1ubuntu0.6_amd64.deb",
+    "SHA256": "6a06c3182e0299803bc51b58ba0b00ebdc675913df537a1560b3b47c4054582f",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libasound2-data": {
     "Package": "libasound2-data",
-    "Version": "1.2.11-1ubuntu0.3",
-    "Filename": "pool/main/a/alsa-lib/libasound2-data_1.2.11-1ubuntu0.3_all.deb",
-    "SHA256": "0c26896193480d9dbb055e85e8ddfb9c9f34cf19afee340987cd6311e2886fc1",
+    "Version": "1.2.11-1ubuntu0.6",
+    "Filename": "pool/main/a/alsa-lib/libasound2-data_1.2.11-1ubuntu0.6_all.deb",
+    "SHA256": "502ad7fc6fa9d27a91a158ba08257a31dfab9fc26132aeb768dbc42db9c068c8",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libslirp0": {
@@ -379,23 +379,23 @@
   },
   "libsasl2-2": {
     "Package": "libsasl2-2",
-    "Version": "2.1.28+dfsg1-5ubuntu3.1",
-    "Filename": "pool/main/c/cyrus-sasl2/libsasl2-2_2.1.28+dfsg1-5ubuntu3.1_amd64.deb",
-    "SHA256": "eda097f98dcb3a08b9ce157d6191d140e4885c1cba47b683c94b8ca45e88f458",
+    "Version": "2.1.28+dfsg1-5ubuntu3.2",
+    "Filename": "pool/main/c/cyrus-sasl2/libsasl2-2_2.1.28+dfsg1-5ubuntu3.2_amd64.deb",
+    "SHA256": "6e9e95a9ff7b71109f059d0521663b6057e588409d76953e964276a82e06c8cb",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libssl3t64": {
     "Package": "libssl3t64",
-    "Version": "3.0.13-0ubuntu3.16",
-    "Filename": "pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.16_amd64.deb",
-    "SHA256": "219f43b1cd836a4da550938db5fda93160d269d39a4edcf1f1ce698a470db797",
+    "Version": "3.0.13-0ubuntu3.18",
+    "Filename": "pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.18_amd64.deb",
+    "SHA256": "c2c941886904b537c1ce781eb0f6a4ff212c57daa699a1c721863693422049b9",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libsasl2-modules-db": {
     "Package": "libsasl2-modules-db",
-    "Version": "2.1.28+dfsg1-5ubuntu3.1",
-    "Filename": "pool/main/c/cyrus-sasl2/libsasl2-modules-db_2.1.28+dfsg1-5ubuntu3.1_amd64.deb",
-    "SHA256": "1f13548b1774cd9c70c50b8c3267204a101334a4d2f979338896ba5a4c6f81b8",
+    "Version": "2.1.28+dfsg1-5ubuntu3.2",
+    "Filename": "pool/main/c/cyrus-sasl2/libsasl2-modules-db_2.1.28+dfsg1-5ubuntu3.2_amd64.deb",
+    "SHA256": "1c45409d23646a2526f88ac894e415ea8a111e967a0f4904632b66262b3bb536",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libdb5.3t64": {
@@ -547,9 +547,9 @@
   },
   "libuuid1": {
     "Package": "libuuid1",
-    "Version": "2.39.3-9ubuntu6.6",
-    "Filename": "pool/main/u/util-linux/libuuid1_2.39.3-9ubuntu6.6_amd64.deb",
-    "SHA256": "7e2992d3a79fc05514dc5966558ee9c66a7214a47edf2a36017b9e2777528665",
+    "Version": "2.39.3-9ubuntu6.7",
+    "Filename": "pool/main/u/util-linux/libuuid1_2.39.3-9ubuntu6.7_amd64.deb",
+    "SHA256": "43c6f2ea80e8042f0635ba60e1d0aae78e83a07388ac6258befc938d492379a0",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libkmod2": {
@@ -596,9 +596,9 @@
   },
   "libelf1t64": {
     "Package": "libelf1t64",
-    "Version": "0.190-1.1ubuntu0.1",
-    "Filename": "pool/main/e/elfutils/libelf1t64_0.190-1.1ubuntu0.1_amd64.deb",
-    "SHA256": "b4aee123a37472d213647594b4f7d4a0d13615b0ca2a6fd33926b768d6b232c2",
+    "Version": "0.190-1.1ubuntu0.2",
+    "Filename": "pool/main/e/elfutils/libelf1t64_0.190-1.1ubuntu0.2_amd64.deb",
+    "SHA256": "5c801e4dcaa377b8d122f55551d9a1b846c75f126608ab053636c1472b44a008",
     "base": "https://archive.ubuntu.com/ubuntu"
   }
 }

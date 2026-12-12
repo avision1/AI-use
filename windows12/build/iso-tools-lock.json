@@ -15,30 +15,30 @@
   },
   "libc6": {
     "Package": "libc6",
-    "Version": "2.39-0ubuntu8.12",
-    "Filename": "pool/main/g/glibc/libc6_2.39-0ubuntu8.12_amd64.deb",
-    "SHA256": "d821b41fc59cb4978ecd53bc83e5c964ac15d305c8d2ac4c8a35aebe55010fb9",
+    "Version": "2.39-0ubuntu8.13",
+    "Filename": "pool/main/g/glibc/libc6_2.39-0ubuntu8.13_amd64.deb",
+    "SHA256": "e6fe66bfd5bbb40043020611458689937464965f928832128bb952deb6c4e37f",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "libgcc-s1": {
     "Package": "libgcc-s1",
-    "Version": "14.2.0-4ubuntu2~24.04.1",
-    "Filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-4ubuntu2~24.04.1_amd64.deb",
-    "SHA256": "aa7fadbe33b78bcf99885318040601c550c208929565b179891d9a3cc2aa68cd",
-    "base": "https://archive.ubuntu.com/ubuntu"
+    "Version": "14.2.0-4ubuntu2~24.04.2",
+    "Filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-4ubuntu2~24.04.2_amd64.deb",
+    "SHA256": "7f73898296df2842701361260233d9938c7d3b4a8bbdf358db315ad7f156f193",
+    "base": "https://security.ubuntu.com/ubuntu"
   },
   "gcc-14-base": {
     "Package": "gcc-14-base",
-    "Version": "14.2.0-4ubuntu2~24.04.1",
-    "Filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-4ubuntu2~24.04.1_amd64.deb",
-    "SHA256": "b95c172411a7fdae70307cf33a9f5320ba5e056b556454543dd5b679d5ce1c4f",
-    "base": "https://archive.ubuntu.com/ubuntu"
+    "Version": "14.2.0-4ubuntu2~24.04.2",
+    "Filename": "pool/main/g/gcc-14/gcc-14-base_14.2.0-4ubuntu2~24.04.2_amd64.deb",
+    "SHA256": "321fb3847214e0995bd59b833993bc6295cf9c9019eaeb09d31b540e12c7c69a",
+    "base": "https://security.ubuntu.com/ubuntu"
   },
   "libzstd1": {
     "Package": "libzstd1",
-    "Version": "1.5.5+dfsg2-2build1.1",
-    "Filename": "pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2build1.1_amd64.deb",
-    "SHA256": "dfcf25061e07aad7efd3f4f880ba5ad4d4d09ebe7fc8cc77ab6b8a161d6d4727",
+    "Version": "1.5.5+dfsg2-2ubuntu0.1",
+    "Filename": "pool/main/libz/libzstd/libzstd1_1.5.5+dfsg2-2ubuntu0.1_amd64.deb",
+    "SHA256": "e1fde746dfc7e66f0606c2d4e2c55c8f1f430f37ac3a634680ba77e73c114bdb",
     "base": "https://archive.ubuntu.com/ubuntu"
   },
   "liblzo2-2": {

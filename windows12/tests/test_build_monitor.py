@@ -44,10 +44,19 @@ class BuildMonitorTests(unittest.TestCase):
             main()
         return [json.loads(line) for line in output.getvalue().splitlines()], run.call_args_list
 
-    def test_default_skips_project_accounting(self):
-        records, calls = self.monitor([])
-        self.assertFalse(calls)
-        self.assertTrue(all('project_byte_limit' not in record for record in records))
+    def test_default_reserves_two_decimal_gb(self):
+        records, calls = self.monitor([], [subprocess.CompletedProcess([], 0, '1024\t.\n', '')])
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(any(r.get('project_byte_limit') == 28_000_000_000 for r in records))
+        with self.assertRaises(SystemExit):
+            self.monitor(['--project-byte-limit', '28000000001'])
+
+    def test_export_budget_includes_existing_allocation(self):
+        space = self.module['RUNS']['require_space']
+        with patch.dict(space.__globals__, project_allocated_bytes=lambda *_: 25_000_000_000):
+            space(self.root, {}, 3_000_000_000)
+            with self.assertRaises(ValueError):
+                space(self.root, {}, 3_000_000_001)
 
     def test_exact_boundary_pauses_pinned_build_without_resampling_for_status(self):
         records, calls = self.monitor(['--project-byte-limit', '8192'], [

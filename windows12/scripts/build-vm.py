@@ -202,6 +202,10 @@ def main():
   except OSError as error:
    raise SystemExit(f'Build requires a local seed/export listener on {EXPORT_ADDRESS}: {error}') from error
 
+ if not (args.prepare or args.probe or args.resume):
+  # Preview9 used 19.34 GB for the builder plus 3.32 GB for export.
+  try:RUNS['require_space'](ROOT,os.environ,24_000_000_000)
+  except (OSError,ValueError,subprocess.TimeoutExpired) as error:raise SystemExit(str(error)) from error
  if args.fresh_run is not None:
   # Recheck under the fixed shared lock; never create a candidate beside a live VM.
   RUNS['require_new'](ROOT,args.fresh_run)
@@ -427,6 +431,11 @@ def main():
    try:
     if package and uploaded_package not in (None,name):self.send_error(403);return
     if length>limit or shutil.disk_usage(OUT).free<length+256*MIB:self.send_error(413);return
+    if length>=MIB:
+     try:RUNS['require_space'](ROOT,env,length)
+     except (OSError,ValueError,subprocess.TimeoutExpired) as error:
+      print('Export storage check failed:',error,flush=True)
+      self.send_error(507);return
     save_export(OUT/name,self.rfile,length)
     if package:uploaded_package=name
    except SystemExit:self.send_error(403);return
@@ -478,7 +487,7 @@ def main():
    smbios.write(seed_smbios('ds=nocloud-net;s=http://10.0.2.2:8765'+seed_prefix))
    smbios.flush()
    descriptor=smbios.fileno()
-   cmd=common+['-qmp','pipe:'+str(qmp),'-serial','stdio','-drive',f'file={disk},if=virtio,format=qcow2','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0,romfile=','-smbios','file=/proc/self/fd/'+str(descriptor)]
+   cmd=common+['-qmp','pipe:'+str(qmp),'-serial','stdio','-drive',f'file={disk},if=virtio,format=qcow2,discard=unmap','-netdev','user,id=net0','-device','virtio-net-pci,netdev=net0,romfile=','-smbios','file=/proc/self/fd/'+str(descriptor)]
    output_file(OUT/'run.json').write_text(json.dumps({'command':cmd,'disk':str(disk),'output':str(OUT),'fresh_run':args.fresh_run,'run_work':str(WORK),'accelerator':args.accelerator,'cpu_profile':args.cpu_profile,'active_run_nonce':active_record['nonce'] if active_record else None,'resume':args.resume,'package_stage_only':bool(args.continue_package_stage),'package_stage_nonce':package_stage_nonce,'package_stage_inputs':package_inputs.provenance if package_inputs is not None else None,'stage_inputs_helper_sha256':stage_inputs_hash,'package_planning':args.plan_package_downloads,'catalog_refresh':args.refresh_package_catalogs,'catalog_refresh_helper_sha256':catalog_refresh_hash,'catalog_refresh_nonce':catalog_refresh_nonce,'planning_helper_sha256':planning_hash,'planning_nonce':planning_nonce,'inspection':args.inspect_resume,'package_stage_inspection':args.package_stage,'inspection_helper_sha256':inspection_hash,'inspection_nonce':inspection_nonce,'continue_after_bootstrap':args.continue_after_bootstrap,'refresh_target_indexes':args.refresh_target_indexes,'recovery_nonce':recovery_nonce,'recovery_helper_sha256':recovery_hashes,'guest_recipe_sha256':guest_recipe_hash,'source_sha256':source_hash,'artifact_authorization':'per-run bearer from private NoCloud seed','proxy_guest':proxy_guest,'proxy_transport':proxy_transport.provenance,'proxy_helper_sha256':proxy_helper_hash,'host_wrapper_sha256':HOST_WRAPPER_SHA256},indent=2)+'\n')
    with private_serial_log(OUT/'serial.log') as log:
     run(cmd,stdout=log,stderr=subprocess.STDOUT,pass_fds=(descriptor,))

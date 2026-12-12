@@ -1,5 +1,9 @@
 # Resource efficiency
 
+## Tool bootstrap memory — 2026-12-11
+
+On Mint 22.3, two fresh Python processes read the same three authenticated Noble main indexes in filename order. Each retained all 20,512 records. Peak RSS through parsing fell from 132,340 KiB to 48,716 KiB (63.2%). The old parser loaded each whole decompressed index and all fields. The new reader streams records and retains the seven fields used by the resolver. Concatenating sorted-key Python JSON for those fields produced identical SHA-256 `8f3f52d75eb35efcfaa6ac100141bdabd502ad07c3f44d0302c792d8af21d731`. This measures parsing only. Desktop RAM, ISO size and full-build peak allocation need separate measurements.
+
 The Preview7 in-place ISO audit matched the extraction audit's SquashFS SHA-256, all 183,113 filesystem entries, and every managed-file and package check. The in-place run avoided a 2,564,390,912-byte temporary copy and discarded its duplicate listing after verification. [In-place audit method](ISO_AUDIT.md)
 
 The low-memory reference profile is an amd64 VM with two vCPUs, 2 GiB RAM, 2D VirtIO graphics, one virtual disk and the NIC disconnected. Record the exact ISO digest, accelerator, CPU model and firmware with every comparison. Results under software emulation apply to that VM profile. They establish neither a physical hardware minimum nor a measured speed-up on old GPUs and disks.

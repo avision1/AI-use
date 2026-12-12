@@ -174,6 +174,8 @@ python3 -m py_compile /usr/local/bin/windows12-webapp
 HOOK
 chmod +x config/hooks/live/0990-remove-proxy.hook.chroot
 lb build
+# Return unused builder blocks to the host before duplicating the ISO for export.
+fstrim -v / || echo 'Guest discard unavailable, retaining existing disk allocation'
 mv live-image-amd64.hybrid.iso /project-output/windows12-amd64-preview.iso
 cp live-image-amd64.packages /project-output/windows12-amd64-preview.packages
 cd /project-output

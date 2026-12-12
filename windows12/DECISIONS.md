@@ -1,5 +1,9 @@
 # Decisions
 
+## Build storage and memory — 2026-12-11
+
+Use decimal GB and allocated blocks for the 30 GB project budget. Reserve 2 GB for growth between samples and small outputs. The monitor can pause a running builder but cannot impose a filesystem quota. Keep desktop packages and defaults unchanged while reducing build overhead. Enable discard on the builder overlay and trim its guest filesystem once after live-build, before ISO transfer. Measure actual savings during the next full build.
+
 ## November 29 — Offline validation and builder transfer integrity
 
 Use a read-only NoCloud seed and a dedicated serial channel for preflight when the managed session cannot open sockets. Keep the online proxy check available for builds that need it. Require the package size and digest to match the guest report before publishing the offline package. Track contained source validation separately from testing a specific ISO and installed disk.

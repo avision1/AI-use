@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import stat
+import subprocess
 
 KVM_DEVICE = Path('/dev/kvm')
 
@@ -147,3 +148,22 @@ def publish(root, selected, archive_output, accelerator, cpu_profile, full=True)
         raise ValueError('Builder descriptor changed before publication; pending record retained')
     pending.replace(target)
     return record
+
+
+PROJECT_LIMIT = 30_000_000_000
+PAUSE_AT = PROJECT_LIMIT - 2_000_000_000
+
+def project_allocated_bytes(root,env):
+ # GNU du uses allocated blocks by default and counts each hard link once.
+ result=subprocess.run(['du','-s','-x','-B1','--','.'],cwd=root,env=dict(env,LC_ALL='C'),
+                       stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,errors='replace',timeout=15)
+ if result.returncode:
+  raise ValueError('du exit '+str(result.returncode)+': '+result.stderr.strip()[-512:])
+ match=re.fullmatch(r'([0-9]{1,20})\t\.\n?',result.stdout)
+ if match is None:raise ValueError('Unexpected du allocation summary')
+ return int(match[1])
+
+def require_space(root, env, additional):
+    used = project_allocated_bytes(root, env)
+    if used + additional > PAUSE_AT:
+        raise ValueError(f'Project uses {used} bytes, needs {additional} more before the {PAUSE_AT} byte pause threshold')
