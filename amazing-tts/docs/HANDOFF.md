@@ -4,6 +4,8 @@ This is the continuation point for the context-aware web novel narrator. Read th
 
 ## Current state
 
+December 11 · [Novel Audio](../audio-site/README.md) separate player and [SQLite publication](../src/amazingtts/dashboard_jobs.py). 301 offline tests passed. Chrome at 375px verified M4B playback, seek, resume and chapter transitions with mocked Drive, and local mounted playback with synthetic Proofread output. No real Drive writes. Local mount helper on 8771. Cloud Shell package work/novel-audio.zip. No gcloud session or browser host available. Deployment, OAuth and live sync remain unverified. Existing websites unchanged.
+
 December 11 · **300 offline tests passed.** All six approved Phase 4 additions implemented. [Standalone and Proofread launch guide](../README.md#standalone-and-proofread-modes). The previous library, voice, playback and repair checkpoint was amazingtts `92d5778`, AI-use `3dbfed5`. Keep syncing both main branches. No Proofread checkout changes. Future optional enhancements require user approval.
 
 - [Render controls](../src/amazingtts/dashboard_jobs.py) and [integration tests](../tests/test_dashboard_jobs.py) cover process lifecycle, raw hash checks and separate verified Drive outputs. The live mount listed 39 raw folders. A synthetic Proofread tree in ignored `work/proofread-test/` passed real Kokoro start, pause, resume, cancel, retry and byte-identical local/Drive-layout M4B verification. No actual Drive write or cloud sync test. Built wheel includes CSS, JS and dashboard modules. Logs in that directory include `full.log` and `build.log`.

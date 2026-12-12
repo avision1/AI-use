@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novel Audio</title><link rel="stylesheet" href="/style.css">
+<header><strong>◖))) &nbsp; Novel Audio</strong><button id="drive">Connect Drive</button>
+<button id="open">Open audio files</button><input hidden id="files" type="file" multiple accept=".m4b,.m4a,.mp3"></header>
+<main>
+<section id="hero">
+<small id="edition">YOUR AUDIOBOOK PLAYER</small>
+<h1 id="title">Pick up a story</h1>
+<p id="track">Connect Google Drive or select local audio to start listening.</p>
+<audio controls preload="metadata"></audio>
+<div class="controls"><button id="prev">Previous</button><button id="back">−15s</button>
+<button id="skip">+15s</button><button id="next">Next</button>
+<select id="speed" aria-label="Speed"><option>0.75</option><option selected value="1">1×</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select>
+<label><input type="checkbox" id="auto" checked> Auto-next</label></div>
+</section>
+<p role="status" id="status"></p>
+<div class="bar"><h2>Library</h2><input id="search" type="search" placeholder="Search books" aria-label="Search books"></div>
+<div id="library"></div>
+<footer>Listening positions stay in this browser. Local files stay on this device.</footer>
+</main><script src="/player.js"></script></html>

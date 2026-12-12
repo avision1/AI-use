@@ -1,0 +1,17 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5ed;color:#172f2c;font:16px/1.5 system-ui}
+main,header{width:min(940px,94%);margin:auto}
+header,.bar,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:22px 0}strong{margin-right:auto;font-size:21px}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #c6d2ca;padding:10px 15px;border-radius:24px;max-width:100%}
+button,select{cursor:pointer}button:hover,#drive,.active{background:#e3f89c;color:#132f28}
+#hero{background:radial-gradient(ellipse at top right,#347b70,transparent 65%),#103833;color:#fff;padding:clamp(18px,5vw,48px);border-radius:24px}
+small{color:#e3f89c;letter-spacing:2px}h1,h2{font:normal clamp(32px,5vw,54px)/1.12 Georgia;margin:14px 0;overflow-wrap:anywhere}
+h2{font-size:34px;margin-right:auto}audio{width:100%;margin:12px 0}
+.controls button,select{background:#ffffff12;border-color:#ffffff52;padding:8px 12px}
+option{color:black}.controls button:hover{background:#ffffff30;color:white}
+#status,footer{color:#495f55}footer{padding:30px 0;font-size:14px}
+details{background:white;margin:12px 0;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+summary{font-weight:600;cursor:pointer;padding:6px}
+details button{margin:5px;font-size:14px}
+@media(max-width:540px){strong{width:100%}button,.controls button{font-size:14px;padding:10px}.controls{gap:6px}}

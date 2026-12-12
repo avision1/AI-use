@@ -76,3 +76,26 @@ def test_job_prevents_stale_actions(tmp_path):
     for action in ("resume", "cancel", "pause"):
         with pytest.raises(ValueError):
             job.control(action, "cast", 1)
+
+
+def test_narration_snapshot(tmp_path):
+    import sqlite3
+    from amazingtts.dashboard_jobs import publish_database
+
+    db = tmp_path / "cast.sqlite3"
+    book = tmp_path / "Book"
+    book.mkdir()
+    with sqlite3.connect(db) as conn:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("CREATE TABLE beats(text)")
+        for count in (1, 2):
+            conn.execute("INSERT INTO beats VALUES ('Hello')")
+            conn.commit()
+            copy = publish_database(db, book)
+            assert copy == book / "tts/narration.sqlite3"
+            with sqlite3.connect(copy) as check:
+                assert check.execute("SELECT count(*) FROM beats").fetchone() == (count,)
+        copy.unlink()
+        copy.symlink_to(db)
+        with pytest.raises(ValueError):
+            publish_database(db, book)

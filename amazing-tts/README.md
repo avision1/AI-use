@@ -338,3 +338,13 @@ Run `amazingtts dashboard --edit` from the project directory for a multi-book li
 Use **Manage voices** to preview installed voices locally and choose a voice per character. Saving drops only affected cast records. The **Listen** player advances through cached clips across chapters. It saves the position in this browser for each database, supports chapter jumps and stops at gaps. Keep the same port and browser to resume.
 
 Use `--auto-repair` on `render` or `narrate` to check cached and new audio, regenerate suspect clips, and verify the final decode. After three unsuccessful synthesis attempts for a key the export stops. Previous output and verified progress remain available. Persistent faults can require a different voice or manual review.
+
+### Separate audiobook website
+
+[Novel Audio](audio-site/README.md) runs independently at http://127.0.0.1:8770
+with `python3 audio-site/server.py`. Open local files or configure direct Drive playback.
+After each successful Proofread render the dashboard also publishes the imported
+workspace's SQLite snapshot to `NovelScraper/BOOK/tts/narration.sqlite3`.
+This reserved file is replaced on subsequent renders, including renders from a
+different import range. Keep the working database local. The snapshot contains
+processed novel text and speaker data, so keep the novel folder private.

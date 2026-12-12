@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -39,7 +40,36 @@ def publish(output, book, manifest, chapter):
     folder.mkdir(exist_ok=True)
     digest = sha256_file(output)
     target = folder / f"{output.stem}-{digest[:16]}.m4b"
-    if target.exists():
+    copy_verified(output, target, digest)
+    return target
+
+
+def publish_database(db, book):
+    """Publish a consistent copy without placing the live SQLite journal on Drive."""
+    folder = book / "tts"
+    if book.is_symlink() or folder.is_symlink():
+        raise ValueError("Choose a real tts folder inside the Proofread book.")
+    folder.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=db.parent) as temp:
+        snapshot = Path(temp) / "snapshot"
+        from contextlib import closing
+        with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as source, \
+                closing(sqlite3.connect(snapshot)) as dest:
+            source.backup(dest)
+            dest.execute("PRAGMA journal_mode=DELETE")
+            if dest.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                raise ValueError("SQLite snapshot failed validation.")
+        digest = sha256_file(snapshot)
+        target = folder / "narration.sqlite3"
+        if target.is_symlink():
+            raise ValueError("Refusing to replace a linked database.")
+        copy_verified(snapshot, target, digest, replace=True)
+        return target
+
+
+def copy_verified(output, target, digest, replace=False):
+    folder = target.parent
+    if target.exists() and not replace:
         if target.is_symlink() or sha256_file(target) != digest:
             raise ValueError("A different file already occupies this audiobook name.")
         return target
@@ -49,7 +79,7 @@ def publish(output, book, manifest, chapter):
         shutil.copyfile(output, staging)
         if sha256_file(staging) != digest:
             raise ValueError("Drive verification failed. The local audiobook was retained.")
-        staging.rename(target)
+        staging.replace(target)
     finally:
         staging.unlink(missing_ok=True)
     return target
@@ -182,8 +212,10 @@ def run(argv):
         try:
             manifest = Path(args[args.index("--manifest") + 1])
             chapter = int(args[args.index("--chapters") + 1]) if "--chapters" in args else 0
-            output = publish(Path(output), Path(source), manifest, chapter)
-        except (ValueError, OSError) as exc:
+            published = publish(Path(output), Path(source), manifest, chapter)
+            publish_database(Path(args[0]).resolve(), Path(source))
+            output = published
+        except (ValueError, OSError, sqlite3.Error) as exc:
             print(f"Saved locally at {output}. Drive copy failed. {exc}", file=sys.stderr)
             return 1
     print(f"Saved {output}", file=sys.stderr)
