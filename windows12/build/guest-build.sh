@@ -180,13 +180,17 @@ xdg-utils
 PKGS
 
 # Add an optional low-memory X11 session without bringing in a second
-# display manager or changing the Plasma live session selection.
+# display manager or changing the installed Plasma selection.
 cat > config/hooks/live/0980-light-session.hook.chroot <<'LIGHT'
 #!/bin/sh
 set -eu
 DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install \
  icewm xss-lock i3lock dunst network-manager-applet nm-connection-editor pasystray
 test -x /usr/bin/icewm-session
+test -x /usr/lib/live/config/0086-windows12
+test -x /usr/bin/calamares-install-debian
+ldconfig -X
+ldconfig -p >/dev/null
 test -f /usr/share/xsessions/icewm-session.desktop
 test "$(readlink -f /usr/bin/x-session-manager)" = /usr/bin/startplasma-x11
 apt-get clean

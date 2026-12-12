@@ -1,5 +1,9 @@
 # Windows12 project state
 
+## Preview14 build
+
+Preview13 remains the verified image while the low-memory live session builds. The new source retains both installed desktops. Review the current handoff before acting on earlier checkpoints.
+
 ## Preview13 verified — 2026-12-12 UTC
 
 Preview13 is the sole retained local image. Virtual USB reached Plasma under legacy BIOS and Secure Boot. Offline Secure Boot installation and both installed desktop choices passed. Project storage is 3.78 GB after cleanup. See [measurements](docs/RESOURCE_EFFICIENCY.md) for the workload and profile limits. Historical notes below describe earlier stages.

@@ -1,5 +1,9 @@
 # Resource efficiency
 
+## Preview13 low-memory live baseline
+
+KVM, two host CPUs, standard VGA, legacy BIOS, 2 GiB, offline optical boot, low process and I/O priority. Plasma Wayland reached graphical.target in 25.19 seconds including kernel time. That excludes firmware, ISO loader and desktop login. ldconfig took 12.887 seconds and live-config 10.742 seconds, partly in parallel. Clicking Dolphin then Chromium reproduced two wallet prompts from Chromium and the desktop portal. After cancelling both, with Dolphin, Chromium and Konsole visible, free reported 1,374 MiB used and 482 MiB swap used. Evidence in artifacts/live-speed-preview13. This single sample differs from the earlier idle installed test.
+
 ## Preview13 installed session tests — 2026-12-12 UTC
 
 Project allocation via `du -sx -B1 .` fell from the recorded 11.40 GB Preview11b checkpoint to 3.78 GB after cleanup (67% smaller). The earlier checkout retained a disposable installation disk. The current checkout retains the verified ISO, tools and QA records without that disk. This is a workspace saving. The ISO shrank 21% from Preview10 and the installed filesystem still uses about 6.3 GB.

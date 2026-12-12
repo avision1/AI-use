@@ -1,5 +1,9 @@
 # Windows12 engineering handoff
 
+## Preview14 live startup candidate — 2026-12-12
+
+VirtualBox reported an unattended installation failure. Preview13 reproduced two wallet dialogs in a 2 GiB KVM BIOS guest. Keep the previous ISO. Frozen source af37f7834f13db642a77dc7609b2dcdf2c9b3424118268338b373a8b02e8f1b9 passed 147 tests. Check .work/preview14.log, .work/preview14-monitor.log, artifacts/vm-build-preview14/build.exit and runner lock before launching another guest. Use low priority on CPU threads 10 and 11 while the user runs other apps. Repeat the live test and BIOS install on the new image after audit.
+
 ## Preview13 delivery — 2026-12-12 UTC
 
 This checkpoint supersedes prior retention and running-job notes. GitHub main source fdb4c64, installation checkpoint 241e78f. Preserve unrelated local divergence. No active builder, monitor or VM. Runner lock free. Allocation 3.78 GB of 30 GB. Disposable test disks, the builder disk and Preview12b ISO are retired. Keep Preview13, checksums, audit, signed inputs, frozen source and measurements. GitHub contains source and summaries only.

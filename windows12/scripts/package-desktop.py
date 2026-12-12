@@ -9,7 +9,7 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.0~preview13'
+VERSION = '0.1.0~preview14'
 CONFFILES = b'''/etc/skel/.config/icewm/env
 /etc/skel/.config/icewm/keys
 /etc/skel/.config/icewm/menu

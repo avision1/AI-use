@@ -525,7 +525,7 @@ def audit(args, iso, output, result):
         if mode[8] == 'w':
             raise ValueError('Managed overlay file is world-writable: ' + path)
         if path in ('/usr/local/bin/windows12-webapp', '/usr/local/bin/windows12-welcome',
-                    '/etc/skel/.config/icewm/startup', '/usr/local/bin/windows12-export-pdf'):
+                    '/etc/skel/.config/icewm/startup', '/usr/local/bin/windows12-export-pdf', '/usr/lib/live/config/0086-windows12'):
             if not all(mode[index] == 'x' for index in (3, 6, 9)) or mode[5] == 'w':
                 raise ValueError('Managed launcher lacks expected execute bits or is group-writable: ' + path)
         actual_bytes = read(path)

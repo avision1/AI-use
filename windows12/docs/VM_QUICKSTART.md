@@ -1,5 +1,14 @@
 # Install Windows12 in a virtual machine
 
+## VirtualBox manual installation
+
+If VirtualBox reports **Failed to run unattended guest installation**, keep the existing VM and its VDI. Power off the guest before changing storage. A running desktop with **Install Debian** is the temporary live system. Attaching the ISO again boots that same temporary desktop.
+
+1. If you already completed Calamares, eject the ISO from the virtual optical drive and start with the hard disk first. Keep the same BIOS or EFI setting. If this boots the login screen, installation is complete. A missing boot device calls for checking the attached VDI and firmware before considering a reinstall.
+2. For a new VM choose Debian 64-bit and manual installation. In [VirtualBox 7.2](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/create-vm.html), deselect **Install OS Using Unattended Installation**. In versions showing **Skip Unattended Installation**, check that box. Keep two virtual CPUs and VMSVGA. Start with 3D disabled. Try 128 MB of video memory if display updates are slow. The matching KVM tests use software graphics and do not certify VirtualBox.
+3. Attach the ISO once, start the live system and open **Install Debian**. Select only a new, empty virtual disk for an erase installation. Do not erase a VDI containing work you need. Wait for completion and shut down. Follow step 1 to boot from disk. At sign-in choose **IceWM Session** for a 2 GiB guest.
+4. If Chromium requests a wallet on Preview13 during a temporary trial, cancel both prompts. Avoid saving passwords on the live desktop.
+
 Use a new virtual disk. Preview13 installed offline in a Secure Boot VM with 3 GiB RAM. Both installed desktops started with 2 GiB. The BIOS and Secure Boot USB tests used emulated media. [Current handoff](../HANDOFF.md)
 
 ## Verify the image

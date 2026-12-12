@@ -1,0 +1,34 @@
+#!/bin/sh
+# Run after Debian live-config's 0085-sddm. Only change this boot's live overlay.
+set -eu
+grep -qw 'boot=live' /proc/cmdline || exit 0
+test -f /run/live/medium/live/filesystem.squashfs || exit 0
+
+# Avoid setting up a personal browser wallet on a disposable desktop.
+# Do not change the installed browser's key storage or sandbox.
+if [ -d /etc/chromium.d ]; then
+    echo 'CHROMIUM_FLAGS="$CHROMIUM_FLAGS --guest"' > /etc/chromium.d/windows12-live
+fi
+
+test -f /etc/sddm.conf || exit 0
+grep -qx 'User=user' /etc/sddm.conf || exit 0
+grep -qx 'Session=plasma.desktop' /etc/sddm.conf || exit 0
+test -f /usr/share/xsessions/icewm-session.desktop || exit 0
+test -x /usr/bin/calamares-install-debian || exit 0
+case " $(cat /proc/cmdline) " in
+    *" windows12.desktop=plasma "*) exit 0 ;;
+    *" windows12.desktop=light "*) ;;
+    *) awk '/^MemTotal:/ { ok = ($2 > 0 && $2 < 3145728) } END { exit !ok }' /proc/meminfo || exit 0 ;;
+esac
+
+# The user owns these files. Never edit them as root. Fall back to Plasma
+# if we cannot expose the installer from both the menu and the taskbar.
+runuser -u user -- sh -ec '
+    cd /home/user/.config/icewm
+    for file in menu toolbar; do
+        test -s "$file"
+        grep -q "calamares-install-debian" "$file" ||
+            sed -i "1i prog \"Install Debian\" system-software-install calamares-install-debian" "$file"
+    done
+' || exit 0
+sed -i 's/^Session=plasma.desktop$/Session=icewm-session.desktop/' /etc/sddm.conf

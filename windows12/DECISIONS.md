@@ -1,5 +1,9 @@
 # Decisions
 
+## Live startup on memory-constrained guests
+
+Change the live SDDM session after Debian writes autologin. Below 3 GiB MemTotal use IceWM when the installer can be made accessible. Keep normal installed account configuration and Plasma available. Use guest browsing only on live media. Reuse the image linker cache when booting the nonpersistent live filesystem with a readable cache. Check both actual service timing and application startup. An earlier installed-session benchmark missed these live costs.
+
 ## Preview13 graphical edition — 2026-12-12 UTC
 
 Keep the dual installer as the default build option. For the smaller graphical edition use --graphical-only and keep the full live firmware, both boot images and a locally indexed Calamares package pool. Removing Debian Installer alone left Preview11 unable to install GRUB offline. Test this pool with networking disconnected through first boot. The graphical edition trades the separate text installer for 308,035,584 bytes of savings over Preview12b.

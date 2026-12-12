@@ -1,5 +1,9 @@
 # Stable tasks
 
+## Preview14 live path
+
+Test 2 GiB ISO startup with software graphics and actual taskbar clicks. Confirm Dolphin, guest Chromium, installer access and reboot from the installed disk without media. Check fallback to Plasma. VirtualBox itself remains outside the project boundary.
+
 ## Preview13 validation — 2026-12-12 UTC
 
 Completed content audit, offline Secure Boot installation, disk startup, idle RAM, batch conversion and both virtual USB live boots. Stopped guests and retired disposable images. Further coverage includes legacy BIOS installation on this edition, networking, updates, suspend and device-specific peripherals. Half ISO size and a general 2× performance gain remain unverified. Retain the working ISO during experiments.
