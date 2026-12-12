@@ -67,3 +67,71 @@ def test_after_request():
     assert app.callback(response).headers["X-Robots-Tag"].startswith("noindex")
     with pytest.raises(ValueError):
         rollout.patch("app = something_else()")
+
+
+def test_repair_drive_queries():
+    source = """
+def get_file_by_name(parent_id, name):
+    query = f"'{parent_id}' in parents and name = '{name}' and trashed=false"
+    return query
+
+def discover_novels():
+    for novel_name, data in index_data.items():
+        pass
+    return _FOLDER_ID_CACHE
+"""
+
+    class Fake:
+        def files(self):
+            return self
+
+        def list(self, **kwargs):
+            return self
+
+        def execute(self):
+            return {"files": [{"name": "A", "id": "1"}, {"name": "A", "id": "2"},
+                              {"name": "B", "id": "3"}]}
+
+    scope = dict(drive_service=Fake(), ROOT_FOLDER_ID="root", index_data={}, _FOLDER_ID_CACHE={})
+    code = rollout.repair_source(source)
+    assert rollout.repair_source(code) == code
+    exec(code, scope)
+    assert scope["get_file_by_name"]("root", r"Isn't A\B") == (
+        r"'root' in parents and name = 'Isn\'t A\\B' and trashed=false")
+    assert scope["discover_novels"]() == {"B": "3"}
+
+
+def test_library_health():
+    assert rollout.valid_library("novel-api", b'{"status":"success","data":[{"folder_name":"Book"}]}')
+    assert not rollout.valid_library("novel-api", b'{"status":"success","data":[]}')
+    assert not rollout.valid_library("novel-reader-asia", b"<html>Internal Server Error</html>")
+    assert rollout.valid_library("novel-reader-asia", b'<html><a href="/novel/book">Book</a></html>')
+
+
+def test_failed_staging_never_promotes(monkeypatch):
+    import json
+    name = "novel-api"
+    old = rollout.TARGETS[name]
+    image = f"us-central1-docker.pkg.dev/{rollout.PROJECT}/cloud-run-source-deploy/{name}@sha256:abc"
+    calls = []
+
+    def run(*args):
+        calls.append(args)
+        if "describe" in args:
+            if "revisions" in args:
+                return json.dumps({"status": {"imageDigest": image}, "spec": {"containers": [{}]}})
+            return json.dumps({"status": {"url": "https://example.org", "traffic": [
+                {"revisionName": old, "percent": 100, "latestRevision": True},
+                {"tag": "ni123", "url": "https://test.example.org", "revisionName": "new"}]}})
+        if "cp" in args:
+            Path(args[-1]).write_text("app = Flask(__name__)\ndef get_file_by_name(parent, name):\n    query = ''\n")
+        return "container"
+
+    monkeypatch.setattr(rollout, "run", run)
+    monkeypatch.setattr(rollout.time, "time", lambda: 123)
+    monkeypatch.setattr(rollout.subprocess, "run", lambda *a, **kw: None)
+    monkeypatch.setattr(rollout, "protected", lambda url: True)
+    monkeypatch.setattr(rollout, "healthy", lambda *a: False)
+    with pytest.raises(RuntimeError, match="Staged library failed"):
+        rollout.rollout(name, "us-central1", repair=True)
+    assert not any("--to-latest" in args for args in calls)

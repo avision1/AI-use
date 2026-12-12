@@ -3,6 +3,7 @@
 This is the continuation point for the context-aware web novel narrator. Read the [frozen v2.2 blueprint](../full_implementation_blueprint_v2_2.md) for scope and the [setup guide](../README.md) for commands. The private GitHub repository holds source, tests, and synthetic fixtures. Real Zenda inputs, answer keys, databases, telemetry, and audio live on the user's machine in ignored directories.
 
 ## Current state
+December 11 · [Library repair](../scripts/novel_noindex.py) with --repair targets Asia 00016-sir and API 00010-cav only. Logs show an unescaped apostrophe causing Drive HTTP 400 in Asia and suspected Gunicorn timeout during API discovery. Six [focused tests](../tests/test_novel_links.py) passed. Compiled patch on four supplied sources. Staged and live library checks required. Pending Cloud Shell execution.
 December 11 · [Cloud Build rollout](../scripts/novel_noindex.py) completed for US 00014-qeg, Asia 00016-sir and API 00010-cav. Missing-path noindex checks passed. Live US homepage and audio homepage/library HTTP 200 with noindex, audio catalog empty. Asia homepage HTTP 500 with noindex twice, API /library HTTP 500 twice without header (~31s retry). Need Cloud Run error logs. Cause and pre-rollout health unknown. No rollback performed.
 
 December 11 · Live audio library returned HTTP 200 with noindex. All three reader/API Docker pushes refused connections before rollout. [Rollout script](../scripts/novel_noindex.py) now submits the patched image build to regional Cloud Build. Three focused tests passed. Live rollout pending.
