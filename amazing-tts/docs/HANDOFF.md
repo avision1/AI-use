@@ -4,6 +4,8 @@ This is the continuation point for the context-aware web novel narrator. Read th
 
 ## Current state
 
+December 11 · Cloud Build 77981251 failed before creating the public audio revision. Corrected [Dockerfile](../audio-site/Dockerfile) multi-file COPY destination. No authenticated build logs available locally. Retry and verify production headers in Cloud Shell. Reader updates started, completion unknown.
+
 December 11 · [Public link playback and search exclusion](../audio-site/README.md). Original OAuth build deployed by user at https://novel-audio-360510187983.us-central1.run.app. New no-login build and [three-service rollout](../scripts/novel_noindex.py) packaged as novel-links.zip, pending Cloud Shell deployment. Three focused tests passed. Chrome verified seek and noindex locally with simulated Drive. Flask patch compiled on all four supplied source versions. Production headers, Docker rollout and live Drive playback unverified. Audio now traverses Cloud Run, with potential transfer charges.
 
 December 11 · [Novel Audio](../audio-site/README.md) separate player and [SQLite publication](../src/amazingtts/dashboard_jobs.py). 301 offline tests passed. Chrome at 375px verified M4B playback, seek, resume and chapter transitions with mocked Drive, and local mounted playback with synthetic Proofread output. No real Drive writes. Local mount helper on 8771. Cloud Shell package work/novel-audio.zip. No gcloud session or browser host available. Deployment, OAuth and live sync remain unverified. Existing websites unchanged.
