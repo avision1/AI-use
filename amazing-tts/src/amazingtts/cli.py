@@ -223,7 +223,7 @@ def _render(args: argparse.Namespace) -> dict:
         else:
             chapter_titles = {chapter["chapter_num"]: chapter["source_title"]
                               for chapter in manifest.get("chapters", [])
-                              if args.mode == "narrator" and chapter.get("source_title")}
+                              if chapter.get("source_title")}
             report = render_audiobook(db, args.mode, narrator, config, pronunciation, synth,
                                        args.cache, output, ffmpeg, args.chapters, chapter_titles=chapter_titles,
                                        workers=workers, expressive=args.expressive, check_audio=args.check_audio)
@@ -508,6 +508,13 @@ def main(argv: list[str] | None = None) -> int:
     changes.add_argument("--set", nargs=2, metavar=("TERM", "SPOKEN"))
     changes.add_argument("--remove", metavar="TERM")
     pronounce.set_defaults(handler=_pronounce)
+    from .novelscraper import export_raw
+    raw = commands.add_parser("export-raw", help="Convert a NovelScraper book or raw folder into local chapter inputs")
+    raw.add_argument("source", type=Path)
+    raw.add_argument("directory", type=Path)
+    raw.add_argument("--chapters", default="all", metavar="all|N|FIRST-LAST")
+    raw.add_argument("--voice", default="af_heart")
+    raw.set_defaults(handler=export_raw)
     library = commands.add_parser("export-library", help="Copy cached reader chapter text into a narration manifest")
     library.add_argument("book", type=Path, help="Reader book directory containing book.json")
     library.add_argument("directory", type=Path, help="New destination for the narration inputs")

@@ -178,6 +178,10 @@ def ingest_manifest(db: sqlite3.Connection, path: Path, *, extended_tags: bool =
                     raise ValueError(f"Immutable chapter {number} differs from stored source")
                 continue
             spans = split_beats(raw, extended_tags=extended_tags, scene_tags=scene_tags)
+            if manifest.get("source_format") == "novelscraper-v1":
+                # Preserve the exact chapter and offsets. Divider lines and empty
+                # quotations cannot be pronounced as standalone Kokoro clips.
+                spans = [span for span in spans if any(c.isalnum() for c in span.text)]
             if not spans:
                 raise ValueError(f"Chapter {number} has no readable text")
             chapter_id = db.execute(

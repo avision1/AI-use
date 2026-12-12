@@ -263,6 +263,18 @@ use a locally saved, complete chapter HTML file as `ch_0001.html` under
 `--html-dir DIR`. Catalog mode also needs `catalog.html`. Only import material
 you have permission to use.
 
+## Import NovelScraper chapters
+
+Replace BOOK with a book folder on the mounted Drive. Choose a new output folder for each export and a separate database per book.
+
+```bash
+amazingtts export-raw '/mnt/g/My Drive/NovelScraper/BOOK/raw' work/raw-inputs --chapters 1-3
+amazingtts identify work/raw.sqlite3 work/raw-inputs/manifest.json
+amazingtts render work/raw.sqlite3 cast --manifest work/raw-inputs/manifest.json --chapters 1 --output work/raw.m4b --cache work/raw-wav --check-audio
+```
+
+The source can be the book folder or its `raw` directory. Omit `--chapters` for all contiguous chapters. For a number or range, use Proofread's `chapter_00001.json` naming convention. The importer saves the exact UTF-8 content and hashes of both the text and original JSON. Chapter titles become audiobook markers. Standalone punctuation stays in the source and is skipped during narration. These commands run locally with installed models.
+
 ## Use a cached reader book for local M4B narration
 
 Point `export-library` at a book directory containing `book.json` and
