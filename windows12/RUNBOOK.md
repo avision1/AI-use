@@ -1,5 +1,23 @@
 # Runbook
 
+## Preview14 restart after cleanup
+
+Stopped at user request. Only resume on a new instruction. From windows12 verify the single ISO with the command in HANDOFF.md. Recreate the [contained environment](#contained-setup) and use `python3 -B scripts/build-tools.py` for authenticated local VM tools. Use the firmware profile separately for UEFI. No existing builder disk, VM disk, log, checks.tar or tool cache survives. Use a new output path per run, one low-priority guest and at most four permitted host threads. Confirm free RAM, free disk, project allocation below 30 billion bytes and no active guest before each launch.
+
+For an offline BIOS repeat in a TTY with KVM available on this host, run
+
+```sh
+nice -n 19 ionice -c 3 taskset -c 8-11 python3 -Bu scripts/desktop-test.py artifacts/vm-build-preview14/windows12-amd64-preview.iso --output artifacts/preview14-bios-repeat01 --disk-size 20G --timeout 5400 --memory 2048 --accelerator kvm --cpu-profile host --video standard --firmware-profile bios
+```
+
+Complete Calamares on the disposable disk only and allow guest shutdown. Verify result.json and free lock, then start an ISO-free child in a TTY
+
+```sh
+nice -n 19 ionice -c 3 taskset -c 8-11 python3 -Bu scripts/manual-disk-review.py --live-result artifacts/preview14-bios-repeat01/result.json --output artifacts/preview14-installed-repeat01 --timeout 3600 --memory 2048 --accelerator kvm --cpu-profile host --video standard --firmware-profile bios
+```
+
+Inspect login and shortcuts. Verify baseline_unchanged before retiring the child. The earlier rebuild instructions concern new media only. Never overwrite the retained ISO or assume removed input files remain available.
+
 ## Preview13 graphical edition — 2026-12-12 UTC
 
 Use `--fresh-run NEW_LABEL --graphical-only --accelerator kvm --cpu-profile host --vcpus 4` with build-vm.py. The media profiles are mutually exclusive. Preserve the corresponding checks.tar. For an independent repeat of the audit run `python3 -B scripts/audit-iso.py artifacts/vm-build-preview13/windows12-amd64-preview.iso --source-archive .work/builder/runs/preview13/checks.tar --output artifacts/audit-preview13-repeat01 --in-place` in the contained environment with a fresh output directory. Verify offline Calamares, ISO-free boot and user login separately. The lighter session is available from the SDDM session selector. Use a new child for each desktop measurement.

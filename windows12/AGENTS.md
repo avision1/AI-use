@@ -10,11 +10,11 @@ Measure startup, settled CPU, RAM and storage on the exact VM profile and image.
 
 Consider an upstream GitHub issue only for a well-vetted defect attributable to that project. Search existing open and closed reports and skip duplicates. Draft the report with evidence and identify the actual AI model that found it while working on Windows12. Only after drafting, ask five agents to review whether the issue warrants maintainer time. Include at least one GPT-6.2 Astra reviewer and one GPT-6.1 Sol reviewer. Submit only with five approvals and a dedicated AI GitHub credential, separate from the user's personal account.
 
-## Current status — development resumed
+## Current status — Preview14 stopped and cleaned up
 
-Use the [restart checkpoint](HANDOFF.md#restart-checkpoint--2026-11-20) and [rebuild runbook](RUNBOOK.md#rebuild-after-local-removal). The historical removal below explains why the prior VM and tools are absent. Keep one VM active at a time, retain inputs with a build or reconstruction purpose, and reclaim disposable outputs once their evidence is saved and no remaining gate depends on them. Push reviewed Windows12 checkpoints to main.
+Use the [current handoff](HANDOFF.md) and [Preview14 restart instructions](RUNBOOK.md#preview14-restart-after-cleanup) on a new user request. The only retained generated artifact is the Preview14 ISO. Older removal and other restart instructions below are historical. Keep all work scoped to windows12 and preserve unrelated repository history.
 
-## Current status — complete local removal requested
+## Historical status — complete local removal requested
 
 The user requested removal of the entire local Windows12 working directory, VM disks, ISO, tools, caches and temporary files, while retaining the global continue skill. This supersedes every older instruction below about retained local disks or resuming `clockfix-001`. Source is preserved on GitHub main; the preview ISO, 614 selected evidence/input files, frozen source snapshots and unapplied drafts are archived in the GitHub draft release `windows12-local-archive-20261106`. See `docs/LOCAL_REMOVAL.md`. After verified upload and cleanup, no local VM continuation is available; rebuild in a new contained environment. Shared parent Git metadata is retained to preserve unrelated repository history.
 

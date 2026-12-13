@@ -783,6 +783,19 @@ class DesktopDragTests(unittest.TestCase):
         sleep_patch.start()
         self.addCleanup(sleep_patch.stop)
 
+    def test_timed_click_reuses_pointer_checks_and_samples_after_release(self):
+        for bad in ('time-click 1 1 right', 'time-click 1280 0'):
+            with self.assertRaises(ValueError):
+                self.session.execute(bad)
+        self.qmp.command.assert_not_called()
+        self.session.screenshot.reset_mock()
+        self.assertTrue(self.session.execute('time-click 123 785'))
+        self.assertEqual(self.session.screenshot.call_count, 9)
+        rows = [json.loads(line) for line in self.log.getvalue().splitlines()]
+        self.assertEqual(rows[0]['command'], 'click')
+        self.assertEqual([r['target_ms'] for r in rows[1:]],
+                         [250, 500, 1000, 1500, 2000, 3000, 5000, 8000])
+
     def test_drag_sends_bounded_pointer_events_and_audits_success(self):
         self.assertTrue(self.session.execute('drag 0 0 1279 799'))
         self.session.screenshot.assert_called_once_with()

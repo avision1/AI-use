@@ -1,8 +1,8 @@
 # Stable tasks
 
-## Preview14 live path
+## Paused at user request — Preview14
 
-Test 2 GiB ISO startup with software graphics and actual taskbar clicks. Confirm Dolphin, guest Chromium, installer access and reboot from the installed disk without media. Check fallback to Plasma. VirtualBox itself remains outside the project boundary.
+All jobs stopped and generated data cleared except Preview14. On a future resume, follow HANDOFF.md. Verify disk-only boot first. Run the new timing test in a contained guest, check standard home directories and compare first usable windows under equal CPU allowances. Retest Secure Boot and the full-memory desktop. Do not modify the user's VirtualBox VM.
 
 ## Preview13 validation — 2026-12-12 UTC
 

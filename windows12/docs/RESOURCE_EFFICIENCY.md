@@ -1,5 +1,18 @@
 # Resource efficiency
 
+## Preview14 live trial — 2026-12-12
+
+Same 2 GiB guest RAM, two vCPUs, BIOS, standard VGA and offline optical media as the Preview13 trial below. Preview14 had four host CPU threads available instead of two and a blank virtual disk attached. Different host loads and cache states also limit causal comparisons. The installer was closed during the memory sample.
+
+| Observation | Preview13 live Plasma | Preview14 live IceWM |
+| --- | ---: | ---: |
+| Kernel plus userspace to graphical target | 25.192 s | 9.332 s |
+| Used memory with Dolphin, Chromium and Konsole | 1,374 MiB | 665 MiB |
+| Used swap | 482 MiB | 0 MiB |
+| Wallet setup dialogs before browser use | 2 | 0 |
+
+The single memory reading fell 51.6%. IceWM was visible in a screenshot 24.9 s after the menu selection. The graphical target excludes the bootloader and desktop login. The two taskbar launches worked. Precise launch times, CPU gains and VirtualBox behavior remain unmeasured. Preview14 showed an empty home folder on first launch. Calamares completed on 20 GiB BIOS KVM. Disk-only boot was deferred. Per the shutdown request all raw logs, measurements and historical media mentioned below were removed locally. Only the Preview14 ISO remains.
+
 ## Preview13 low-memory live baseline
 
 KVM, two host CPUs, standard VGA, legacy BIOS, 2 GiB, offline optical boot, low process and I/O priority. Plasma Wayland reached graphical.target in 25.19 seconds including kernel time. That excludes firmware, ISO loader and desktop login. ldconfig took 12.887 seconds and live-config 10.742 seconds, partly in parallel. Clicking Dolphin then Chromium reproduced two wallet prompts from Chromium and the desktop portal. After cancelling both, with Dolphin, Chromium and Konsole visible, free reported 1,374 MiB used and 482 MiB swap used. Evidence in artifacts/live-speed-preview13. This single sample differs from the earlier idle installed test.

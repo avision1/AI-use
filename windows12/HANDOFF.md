@@ -1,14 +1,20 @@
 # Windows12 engineering handoff
 
-## Preview14 live startup candidate — 2026-12-12
+## Stopped and cleaned up — Preview14, 2026-12-12 America/Chicago
 
-VirtualBox reported an unattended installation failure. Preview13 reproduced two wallet dialogs in a 2 GiB KVM BIOS guest. Keep the previous ISO. Frozen source af37f7834f13db642a77dc7609b2dcdf2c9b3424118268338b373a8b02e8f1b9 passed 147 tests. Check .work/preview14.log, .work/preview14-monitor.log, artifacts/vm-build-preview14/build.exit and runner lock before launching another guest. Use low priority on CPU threads 10 and 11 while the user runs other apps. Repeat the live test and BIOS install on the new image after audit.
+The user requested shutdown for laptop use. No job, builder, VM or monitor is running. Do not restart without a new request. The last guest exited with code 0 and the runner lock was free. Older instructions about pending jobs, preserved inputs or previous media are historical. Work only under windows12. Preserve unrelated local Git history. GitHub main source checkpoint `0408bc87f4a6722cc2175b4528c65240125dbd6a` includes the Preview14 changes. A subsequent handoff commit adds test instrumentation and documentation only. Publication uses the GitHub connector without force because the shared checkout diverges.
 
-## Preview13 delivery — 2026-12-12 UTC
+The only local generated file is `artifacts/vm-build-preview14/windows12-amd64-preview.iso`, 2,351,726,592 bytes. Verify from windows12 with
 
-This checkpoint supersedes prior retention and running-job notes. GitHub main source fdb4c64, installation checkpoint 241e78f. Preserve unrelated local divergence. No active builder, monitor or VM. Runner lock free. Allocation 3.78 GB of 30 GB. Disposable test disks, the builder disk and Preview12b ISO are retired. Keep Preview13, checksums, audit, signed inputs, frozen source and measurements. GitHub contains source and summaries only.
+```sh
+echo '690d48b273a3f9ceda5ec01615adad7b77a4c4914230d89e03b33a64e0d73961  artifacts/vm-build-preview14/windows12-amd64-preview.iso' | sha256sum -c -
+```
 
-From windows12 run `(cd artifacts/vm-build-preview13 && sha256sum -c SHA256SUMS)`. SHA-256 `ea75915474b13f82a86dc8c17c1407225cffbc04e5578505ac8767a2fbb5d319`. See [VM and USB guide](docs/VM_QUICKSTART.md) and [measurements](docs/RESOURCE_EFFICIENCY.md). Review artifacts/usb-bios-preview13 and artifacts/usb-uefi-secure-preview13 screen-0003.ppm for live Plasma. Calamares installed offline on Secure Boot virtual DVD at 3 GiB. Both installed sessions started without media at 2 GiB. Fresh installation required for new disk tests. The next independent gate is an offline legacy BIOS install. No physical drive testing or hardware certification.
+The ISO is local only. Frozen build source SHA-256 `af37f7834f13db642a77dc7609b2dcdf2c9b3424118268338b373a8b02e8f1b9`, desktop deb SHA-256 `0e426f2ed2f4606b344c93ea6b4c904b46b610952ce70c40d6703d347a53f1a3`. Guest tests 147 passed. Content audit passed. Cleanup removed caches, tools, logs, screenshots, original inputs, test disks, older ISOs and source tar. The source tree and summaries remain. Exact artifact reproduction requires matching Debian inputs. Never substitute a new archive for the lost frozen checks.tar.
+
+Preview14 booted under legacy BIOS KVM at 2 GiB. Dolphin and Chromium opened via the IceWM taskbar without wallet setup. Calamares reported All done offline on a blank 20 GiB virtual disk. Reboot reached the remove-media prompt. ISO-free boot has NOT been verified on Preview14. No Preview14 UEFI, USB, VirtualBox or physical validation. See [results](docs/RESOURCE_EFFICIENCY.md), [manual VirtualBox guide](docs/VM_QUICKSTART.md) and [next commands](RUNBOOK.md#preview14-restart-after-cleanup). The user's VirtualBox VDI and settings are outside the project and untouched.
+
+When explicitly resumed, prioritize a fresh BIOS installation and disk-only login. Check IceWM's initially empty home folder and initialize XDG folders for new users if needed. Verify the installed browser keeps personal profiles. Test 4 GiB Plasma, both USB paths and Secure Boot separately. Repeat with matching host affinity before attributing startup gains. The time-click test was added after the build and remains unrun. No remaining job can be resumed.
 
 ## Historical checkpoints
 

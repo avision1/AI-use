@@ -62,7 +62,7 @@ SHIFTED = dict(zip('~!@#$%^&*()_+{}|:"<>?', ('grave_accent', '1', '2', '3', '4',
                                         'bracket_left', 'bracket_right', 'backslash',
                                         'semicolon', 'apostrophe', 'comma', 'dot', 'slash')))
 HELP = ('screenshot (or shot) | status | keys ctrl+alt+t | text public test text | '
-        'click X Y [left|middle|right] | drag X1 Y1 X2 Y2 | help | stop')
+        'click X Y [left|middle|right] | time-click X Y | drag X1 Y1 X2 Y2 | help | stop')
 
 
 def strict_path(value):
@@ -654,6 +654,18 @@ class DesktopSession:
                 self.key_chord(keys)
         elif command == 'click':
             self.click(argument)
+        elif command == 'time-click':
+            if len(argument.split()) != 2:
+                raise ValueError('Use time-click X Y')
+            self.click(argument)
+            start = time.monotonic()
+            # Sample after button release. A captured window needs human review.
+            for target in (0.25, 0.5, 1, 1.5, 2, 3, 5, 8):
+                self.check_time()
+                time.sleep(max(0, min(self.deadline, start + target) - time.monotonic()))
+                self.screenshot()
+                self.audit('launch-frame', elapsed_ms=round(1000 * (time.monotonic() - start)),
+                           target_ms=round(1000 * target))
         elif command == 'drag':
             self.drag(argument)
         else:

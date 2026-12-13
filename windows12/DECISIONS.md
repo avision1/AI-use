@@ -1,5 +1,9 @@
 # Decisions
 
+## Preview14 cleanup — 2026-12-12
+
+The user requested an immediate wind-down and retention of only the latest ISO among generated files. Retire all test disks, old media and caches after guest exit and checksum verification. Preserve the source, provenance summaries and outstanding tests in GitHub. Do not infer installed startup or VirtualBox support from Calamares completion.
+
 ## Live startup on memory-constrained guests
 
 Change the live SDDM session after Debian writes autologin. Below 3 GiB MemTotal use IceWM when the installer can be made accessible. Keep normal installed account configuration and Plasma available. Use guest browsing only on live media. Reuse the image linker cache when booting the nonpersistent live filesystem with a readable cache. Check both actual service timing and application startup. An earlier installed-session benchmark missed these live costs.

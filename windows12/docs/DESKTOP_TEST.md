@@ -1,5 +1,9 @@
 # Interactive contained desktop validation
 
+## Timing first windows
+
+The post-Preview14 harness adds `time-click X Y` for an inspected taskbar shortcut. It checks pointer bounds and performs one left click. Eight screenshots target 250, 500, 1000, 1500, 2000, 3000, 5000 and 8000 ms after release. Pair the launch-frame records in commands.jsonl with those captures in order. Inspect the first usable window and report an interval using actual elapsed_ms. A splash screen, busy cursor or password prompt is not completion. Use fresh sessions for cold starts, identical CPU and graphics settings, and public test data only. This command and its regression test await contained validation.
+
 ## Hybrid USB check
 
 For a separate boot test, add `--usb-boot` to a live ISO run. Omit `--disk-size` and leave networking off. The harness presents the unchanged ISO through a read-only file and raw block graph as a removable USB mass-storage device. The VM has no other disk or optical drive. Verify both the boot menu and the live desktop. Record the firmware profile, ISO digest and screenshot numbers. A VM cannot validate every physical USB controller or firmware implementation.

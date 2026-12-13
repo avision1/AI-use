@@ -1,8 +1,8 @@
 # Windows12 project state
 
-## Preview14 build
+## Preview14 stopped — 2026-12-12
 
-Preview13 remains the verified image while the low-memory live session builds. The new source retains both installed desktops. Review the current handoff before acting on earlier checkpoints.
+Only the Preview14 ISO remains under artifacts. Total project allocation after cleanup was 2.354 GB. The builder and test guests stopped. Live IceWM and graphical installation passed on 2 GiB BIOS KVM. Installed boot and actual VirtualBox testing are open. [Authoritative handoff](HANDOFF.md). All older retention notes are historical.
 
 ## Preview13 verified — 2026-12-12 UTC
 

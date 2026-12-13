@@ -9,11 +9,15 @@ If VirtualBox reports **Failed to run unattended guest installation**, keep the 
 3. Attach the ISO once, start the live system and open **Install Debian**. Select only a new, empty virtual disk for an erase installation. Do not erase a VDI containing work you need. Wait for completion and shut down. Follow step 1 to boot from disk. At sign-in choose **IceWM Session** for a 2 GiB guest.
 4. If Chromium requests a wallet on Preview13 during a temporary trial, cancel both prompts. Avoid saving passwords on the live desktop.
 
-Use a new virtual disk. Preview13 installed offline in a Secure Boot VM with 3 GiB RAM. Both installed desktops started with 2 GiB. The BIOS and Secure Boot USB tests used emulated media. [Current handoff](../HANDOFF.md)
+## Preview14 live desktop
+
+Use `artifacts/vm-build-preview14/windows12-amd64-preview.iso`. The live desktop selects IceWM below 3 GiB of usable memory. The green install shortcut next to the taskbar controls or **Ctrl+Esc → Install Debian** opens Calamares. Larger guests use Plasma with the installer on the desktop. The live browser opens in Guest mode. For an installed low-memory desktop choose **IceWM Session** at login.
+
+Preview14 reached installer completion on a 2 GiB KVM BIOS guest. The installed disk was retired before login testing. Prior Secure Boot and USB results refer to Preview13. [Current handoff](../HANDOFF.md)
 
 ## Verify the image
 
-Keep `windows12-amd64-preview.iso` and its matching `SHA256SUMS` from the same build together. In that directory, run:
+For the retained Preview14 ISO use the single-file checksum command in [HANDOFF.md](../HANDOFF.md). For fresh builds keep `windows12-amd64-preview.iso` and its matching `SHA256SUMS` from the same build together. In that directory, run:
 
 ```sh
 sha256sum --check SHA256SUMS
@@ -23,6 +27,7 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 
 | Build | ISO SHA-256 |
 | --- | --- |
+| Preview14 graphical | `690d48b273a3f9ceda5ec01615adad7b77a4c4914230d89e03b33a64e0d73961` |
 | Preview13 graphical | `ea75915474b13f82a86dc8c17c1407225cffbc04e5578505ac8767a2fbb5d319` |
 | Preview12b compact | `ce268074baf56d1bc05bf7dbf87151b74774b4e23dd110d556928b53c7f9a421` |
 | Preview11b compact | `95f3ad02752b6913dc2a5477d9754f787d573e69ed9b299353231e263047907d` |
@@ -35,7 +40,7 @@ Proceed when `windows12-amd64-preview.iso` reports `OK` and the checksum matches
 
 ## Preview13 live media
 
-The local image is `artifacts/vm-build-preview13/windows12-amd64-preview.iso` (2,351,726,592 bytes). Select the live desktop and open **Install Debian** to use Calamares. This edition has a graphical installer only. For a lower-memory desktop after installation, open **Desktop Session** at the bottom left of the sign-in screen and choose **IceWM Session**. Select **Plasma (Wayland)** there to switch back at a subsequent login.
+The retired Preview13 image was `artifacts/vm-build-preview13/windows12-amd64-preview.iso` (2,351,726,592 bytes). Select the live desktop and open **Install Debian** to use Calamares. This edition has a graphical installer only. For a lower-memory desktop after installation, open **Desktop Session** at the bottom left of the sign-in screen and choose **IceWM Session**. Select **Plasma (Wayland)** there to switch back at a subsequent login.
 
 In Dolphin, select documents from a single folder and right-click **Export to PDF folder**. A new folder opens with the PDFs. Repeat exports create numbered folders. Use distinct base names so each document can have its own PDF. Supported extensions include TXT, ODT, ODS, ODP, ODG, DOCX, XLSX and PPTX.
 
