@@ -1,5 +1,9 @@
 # Runbook
 
+## Source-only recovery — 2026-12-12
+
+The user requested removal of the local checkout and generated Preview14 ISO. The source and project notes matched GitHub main at `2de5f52` before this update. On a new request, use a fresh sparse clone of main and run `git sparse-checkout set windows12`. Rebuild the ISO using RUNBOOK.md before testing. The earlier ISO retention and verification instructions below are historical. No new guest tests were run during cleanup.
+
 ## Preview14 restart after cleanup
 
 Stopped at user request. Only resume on a new instruction. From windows12 verify the single ISO with the command in HANDOFF.md. Recreate the [contained environment](#contained-setup) and use `python3 -B scripts/build-tools.py` for authenticated local VM tools. Use the firmware profile separately for UEFI. No existing builder disk, VM disk, log, checks.tar or tool cache survives. Use a new output path per run, one low-priority guest and at most four permitted host threads. Confirm free RAM, free disk, project allocation below 30 billion bytes and no active guest before each launch.

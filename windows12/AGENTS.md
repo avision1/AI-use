@@ -1,5 +1,9 @@
 # Windows12 engineering instructions
 
+## Source-only recovery — 2026-12-12
+
+The user requested removal of the local checkout and generated Preview14 ISO. The source and project notes matched GitHub main at `2de5f52` before this update. On a new request, use a fresh sparse clone of main and run `git sparse-checkout set windows12`. Rebuild the ISO using RUNBOOK.md before testing. The earlier ISO retention and verification instructions below are historical. No new guest tests were run during cleanup.
+
 ## Current managed session
 
 Follow the [managed-session runbook](RUNBOOK.md#managed-session-without-kvm-or-network-sockets) when this session has no KVM or socket access. Keep one low-priority VM active, measure RAM and SSD headroom before each launch, and keep the project under 30 GB total allocation. Reconcile actual artifacts and GitHub main before relying on older checkpoints.

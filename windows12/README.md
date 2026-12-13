@@ -1,5 +1,9 @@
 # Windows12 Linux project
 
+## Source-only recovery — 2026-12-12
+
+The user requested removal of the local checkout and generated Preview14 ISO. The source and project notes matched GitHub main at `2de5f52` before this update. On a new request, use a fresh sparse clone of main and run `git sparse-checkout set windows12`. Rebuild the ISO using RUNBOOK.md before testing. The earlier ISO retention and verification instructions below are historical. No new guest tests were run during cleanup.
+
 An independent installable Linux distribution project for everyday Windows-style workflows. The first implementation targets Debian 13 amd64 and KDE Plasma, with a familiar taskbar, file manager, settings, Office web launchers and an offline office alternative. It is not a Microsoft product.
 
 Preview14 is the current local hybrid ISO at `artifacts/vm-build-preview14/windows12-amd64-preview.iso`. See the [VirtualBox manual installation guide and checksum](docs/VM_QUICKSTART.md). Below 3 GiB of usable RAM, live mode selects IceWM. Open **Install Debian** from the first application shortcut or the Ctrl+Esc menu. Select **IceWM Session** at installed login to keep the lighter desktop.

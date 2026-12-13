@@ -1,5 +1,9 @@
 # Windows12 engineering handoff
 
+## Source-only recovery — 2026-12-12
+
+The user requested removal of the local checkout and generated Preview14 ISO. The source and project notes matched GitHub main at `2de5f52` before this update. On a new request, use a fresh sparse clone of main and run `git sparse-checkout set windows12`. Rebuild the ISO using RUNBOOK.md before testing. The earlier ISO retention and verification instructions below are historical. No new guest tests were run during cleanup.
+
 ## Stopped and cleaned up — Preview14, 2026-12-12 America/Chicago
 
 The user requested shutdown for laptop use. No job, builder, VM or monitor is running. Do not restart without a new request. The last guest exited with code 0 and the runner lock was free. Older instructions about pending jobs, preserved inputs or previous media are historical. Work only under windows12. Preserve unrelated local Git history. GitHub main source checkpoint `0408bc87f4a6722cc2175b4528c65240125dbd6a` includes the Preview14 changes. A subsequent handoff commit adds test instrumentation and documentation only. Publication uses the GitHub connector without force because the shared checkout diverges.

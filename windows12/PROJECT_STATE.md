@@ -1,5 +1,9 @@
 # Windows12 project state
 
+## Source-only recovery — 2026-12-12
+
+The user requested removal of the local checkout and generated Preview14 ISO. The source and project notes matched GitHub main at `2de5f52` before this update. On a new request, use a fresh sparse clone of main and run `git sparse-checkout set windows12`. Rebuild the ISO using RUNBOOK.md before testing. The earlier ISO retention and verification instructions below are historical. No new guest tests were run during cleanup.
+
 ## Preview14 stopped — 2026-12-12
 
 Only the Preview14 ISO remains under artifacts. Total project allocation after cleanup was 2.354 GB. The builder and test guests stopped. Live IceWM and graphical installation passed on 2 GiB BIOS KVM. Installed boot and actual VirtualBox testing are open. [Authoritative handoff](HANDOFF.md). All older retention notes are historical.

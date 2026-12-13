@@ -1,5 +1,9 @@
 # Stable tasks
 
+## Source-only recovery — 2026-12-12
+
+The user requested removal of the local checkout and generated Preview14 ISO. The source and project notes matched GitHub main at `2de5f52` before this update. On a new request, use a fresh sparse clone of main and run `git sparse-checkout set windows12`. Rebuild the ISO using RUNBOOK.md before testing. The earlier ISO retention and verification instructions below are historical. No new guest tests were run during cleanup.
+
 ## Paused at user request — Preview14
 
 All jobs stopped and generated data cleared except Preview14. On a future resume, follow HANDOFF.md. Verify disk-only boot first. Run the new timing test in a contained guest, check standard home directories and compare first usable windows under equal CPU allowances. Retest Secure Boot and the full-memory desktop. Do not modify the user's VirtualBox VM.
